@@ -1,8 +1,7 @@
 """Собирает docs/report.pdf (не длиннее 5 страниц).
 
 Все числа считаются тем же движком, что и в интерфейсе, или берутся из docs/benchmark.md и
-docs/replay.md, которые тоже созданы скриптами. Имена и роли команды лежат в docs/team.json:
-    [{"name": "Имя Фамилия", "role": "что сделал(а) в проекте"}]
+docs/replay.md, которые тоже созданы скриптами. Состав команды лежит в docs/team.json.
 
 Запуск:  python scripts/build_report.py
 """
@@ -232,10 +231,10 @@ def collect() -> Facts:
     return Facts(raw, analysis, build_cases(analysis), bench, shares, honest, read_replay())
 
 
-def read_team() -> list[dict]:
+def read_team() -> dict:
     if not TEAM.is_file():
-        return []
-    return [m for m in json.loads(TEAM.read_text(encoding="utf-8")) if m.get("name")]
+        return {}
+    return json.loads(TEAM.read_text(encoding="utf-8"))
 
 
 # --- страницы -----------------------------------------------------------------------
@@ -243,8 +242,10 @@ def read_team() -> list[dict]:
 
 def page_summary(f: Facts) -> list:
     facts, own = file_facts(f.analysis), sum(r.own for r in RULES.values())
+    team = f"<br/>Команда {escape(read_team()['name'])}" if read_team() else ""
     head = Table([[logo(34), p("TRACE Lite", TITLE),
-                   p("QUATATHON 2026, кейс 2", ParagraphStyle("r", parent=SMALL, alignment=2))]],
+                   p(f"QUATATHON 2026, кейс 2{team}",
+                     ParagraphStyle("r", parent=SMALL, alignment=2))]],
                  colWidths=[42, WIDTH - 42 - 150, 150])
     head.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                               ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -548,8 +549,8 @@ def team_block() -> list:
     team = read_team()
     if team:
         return [p("Команда и роли", H2),
-                grid(["участник", "роль"], [[escape(m["name"]), escape(m.get("role", ""))]
-                                            for m in team], [60, 118])]
+                grid(["участник", "роль"], [[escape(m["name"]), escape(m["role"])]
+                                            for m in team["members"]], [50, 128])]
     return [p("Команда и роли", H2),
             boxed([p(f'<font color="#ba1729"><b>{NO_TEAM}</b></font>')], RISK)]
 
@@ -637,16 +638,13 @@ def main() -> int:
     document = SimpleDocTemplate(
         str(TARGET), pagesize=A4, leftMargin=MARGIN - 6, rightMargin=MARGIN - 6,
         topMargin=12 * mm, bottomMargin=12 * mm, title="TRACE Lite: отчёт по кейсу 2",
-        author="TRACE Lite", lang="ru")
+        author="Команда Ignis", lang="ru")
     document.build([*page_summary(facts), *page_method(facts), *page_findings(facts),
                     *page_checks(facts), *page_limits(facts)],
                    onFirstPage=footer, onLaterPages=footer)
     print(f"Сохранено: {TARGET}, страниц: {document.page}")
     if not read_team():
-        line = "!" * 72
-        print(f"{line}\n!!  {NO_TEAM.upper()}\n!!  Создайте {TEAM}\n"
-              '!!  [{"name": "Имя Фамилия", "role": "что сделал(а)"}] и соберите PDF ещё раз.\n'
-              f"{line}")
+        print(f"{NO_TEAM}. Файл {TEAM}")
     if document.page > MAX_PAGES:
         print(f"ОШИБКА: страниц больше {MAX_PAGES}.")
         return 1
