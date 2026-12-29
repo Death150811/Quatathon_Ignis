@@ -10,6 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from trace_lite import Analysis, DataError, LoadResult, analyze, load_csv
+from trace_lite.cases import Case
 from trace_lite.context import plural
 
 from .widgets import level_of
@@ -30,7 +31,8 @@ PAGES = {  # раздел: значок и адрес
 GROUPS = {"Работа": ["Обзор", "Дела", "Граф", "Прогноз", "Помощник"],
           "Файл": ["Риски", "Счета", "Данные"],
           "Дополнительно": ["Крипто", "Методология", "Экспорт"]}
-REVIEW_STATUSES = ["на проверке", "проверено: вопросов нет", "нужна дополнительная информация"]
+CONFIRMED, ORDINARY = "подозрение подтвердилось", "проверено: вопросов нет"
+REVIEW_STATUSES = ["на проверке", CONFIRMED, ORDINARY, "нужна дополнительная информация"]
 
 
 @st.cache_resource(max_entries=4, show_spinner="Анализирую транзакции")
@@ -199,6 +201,31 @@ def mark_for_review(kind: str, item: str, score: int) -> None:
         "комментарий": "",
         "отмечено": f"{datetime.now():%d.%m.%Y %H:%M}",
     })
+
+
+def case_item(case: Case) -> str:
+    return f"Дело {case.number}: {case.title}"
+
+
+def decisions(cases: list[Case]) -> dict[int, bool]:
+    """Решения аналитика по делам: номер -> подтвердилось ли подозрение, в порядке решений.
+    Хранятся как статусы списка на проверку, поэтому попадают и в его выгрузку."""
+    numbers = {case_item(case): case.number for case in cases}
+    return {numbers[item]: row["статус"] == CONFIRMED for item, row in review_list().items()
+            if item in numbers and row["статус"] in (CONFIRMED, ORDINARY)}
+
+
+def decide(case: Case, confirmed: bool) -> None:
+    """Повторное нажатие снимает решение."""
+    item, status = case_item(case), CONFIRMED if confirmed else ORDINARY
+    mark_for_review("дело", item, case.score)
+    row = review_list()[item]
+    if row["статус"] == status:
+        row["статус"] = REVIEW_STATUSES[0]
+    else:  # решённое последним стоит в списке последним: по этому порядку считаются совпадения
+        row["статус"] = status
+        review_list()[item] = review_list().pop(item)
+    st.session_state.pop(f"status_{item}", None)
 
 
 def review_button(kind: str, item: str, score: int, key: str, main: bool = False) -> None:

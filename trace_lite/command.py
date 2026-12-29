@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 import pandas as pd
@@ -15,6 +16,7 @@ import pandas as pd
 from .cases import KINDS, build_cases
 from .context import money, plural
 from .engine import Analysis
+from .learning import advice_text
 from .rules import YOUNG_DAYS
 from .scoring import HIGH, MEDIUM
 from .summary import CHANNELS
@@ -31,6 +33,8 @@ WORDS = {
     "intent": [
         ["why", "почему|за что|объясни[а-я]*|причин[а-я]*"],
         ["money", "куда|откуда|где деньги|где сейчас"],
+        ["next", "(?:что|какое дело) (?:проверить|открыть|делать) дальше|дальше|"
+                 "следующ[а-я]* дел[а-я]*"],
         ["check", "что проверить|что делать|проверить"],
         ["innocent", "обычн[а-я]+ объяснени[а-я]*|невинн[а-я]*|оправдани[а-я]*"],
         ["start", "с чего начать|с кого начать|что важнее|главн[а-я]*|"
@@ -66,8 +70,8 @@ WORDS = {
     "accounts": "счет(?:а|ов|ам|ами|ах)|клиент[а-я]*|кто",
     "cases": "дел(?:а|ах|ам)?|схем[а-я]*",
     "largest": "сам[а-я]+ (?:крупн|больш)[а-я]*|крупн[а-я]*|больш(?:ие|их|ая|ой)|топ",
-    "stop": "покажи[а-я]*|найди[а-я]*|выведи|открой|дай|мне|все|всего|есть|ли|какие|какой|какая|"
-            "какую|какое|сколько|что|чем|где|когда|и|а|в|во|на|с|со|из|от|до|по|за|у|о|об|к|для|"
+    "stop": "покажи[а-я]*|найди[а-я]*|выведи|откр(?:ой|ыть|ывать)|дай|мне|все|всего|есть|ли|"
+            "какие|какой|какая|какую|какое|сколько|что|чем|где|когда|и|а|в|во|на|с|со|из|от|до|по|за|у|о|об|к|для|"
             "был[аои]?|были|это|эти|этот|со|не|же|бы|операци[а-я]*|перевод[а-я]*|платеж[а-я]*|"
             "транзакц[а-я]*|счет[а-я]*|сумм[а-я]*|деньг[а-я]*|денег|ушл[а-я]*|ушел|уходи[а-я]*|"
             "пришл[а-я]*|через|город[а-я]*|канал[а-я]*|риск[а-я]*|оценк[а-я]*|список|самые|самых|"
@@ -78,7 +82,7 @@ WORDS = {
 }
 EXAMPLES = ["Подозрительные переводы ночью больше 100 тысяч", "Куда ушли деньги с ACC0207?",
             "Почему T000181?", "Цепочки", "Самые крупные переводы в Астане",
-            "Сколько времени на звонок?"]
+            "Сколько времени на звонок?", "Какое дело открыть дальше?"]
 
 
 @dataclass
@@ -258,18 +262,18 @@ def _operations(n: int) -> str:
     return f"{n} {plural(n, 'операция', 'операции', 'операций')}"
 
 
-def reply(analysis: Analysis, text: str) -> Reply:
-    """Ответ на вопрос об открытом файле."""
+def reply(analysis: Analysis, text: str, decided: Mapping[int, bool] | None = None) -> Reply:
+    """Ответ на вопрос об открытом файле. decided: решения аналитика по делам."""
     table = analysis.transactions
     cities = sorted(set(table["city"]) - {""}, key=lambda c: (-len(c), c))
     got = parse(text, set(table["transaction_id"]), set(analysis.accounts["account"]), cities)
-    answer = _reply(analysis, got)
+    answer = _reply(analysis, got, decided or {})
     answer.understood = got["understood"] + answer.understood
     answer.unknown = got["unknown"]
     return answer
 
 
-def _reply(analysis: Analysis, got: dict) -> Reply:
+def _reply(analysis: Analysis, got: dict, decided: Mapping[int, bool]) -> Reply:
     cases = build_cases(analysis)
     asked, filters = got.get("intent"), {"low", "high", "risk", "hours", "dates", "days", "city",
                                          "channel", "young", "largest"} & set(got)
@@ -296,6 +300,10 @@ def _reply(analysis: Analysis, got: dict) -> Reply:
                      question=asked if asked in ("why", "money", "check", "innocent") else "why")
     if asked in ("forecast", "method", "help") and not filters:
         return Reply(asked)
+    if not filters and not {"kind", "role"} & set(got) and (
+            asked == "next" or asked == "start" and decided):
+        text, order = advice_text(analysis, decided)
+        return Reply("cases", text, ids=order)
     if "kind" in got or not filters and "role" not in got and (
             "cases" in got or asked in ("start", "check")):
         found = [c for c in cases if got.get("kind", c.kind) == c.kind]

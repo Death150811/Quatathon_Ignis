@@ -211,6 +211,12 @@ def read_replay() -> dict[str, str]:
             "early": early, "several": several}
 
 
+def read_learning() -> list[list[str]]:
+    """Лишние дела до 80, 95 и 100% схем: по оценке, с решениями, с ошибочными решениями."""
+    text = (REPORTS / "learning.md").read_text(encoding="utf-8")
+    return re.findall(r"^\| [^|]+ \| (\d+,\d) \| (\d+,\d) \| (\d+,\d) \|$", text, re.M)
+
+
 def collect() -> Facts:
     raw = load_csv(ROOT / "data" / "transactions.csv").df
     analysis = analyze(raw)
@@ -327,8 +333,9 @@ def forecast(f: Facts) -> list:
     found = [Arrival(**a) for rows in json.loads(ARRIVALS.read_text(encoding="utf-8")).values()
              for a in rows]
     total, share = sum(a.amount for a in found), 1 - still_there(risky["steps"], 30)
+    before, after = (row[1] for row in read_learning()[:2])
     return [
-        p("5 Прогноз: сколько времени на звонок", HEAD),
+        p("5 Прогноз и очередь дел", HEAD),
         p(f"За 30 минут со счёта уходит {share:.0%} крупных подозрительных сумм, а обычные "
           "остаются (рисунок 2). Если позвонить через 30 минут после первого сигнала, до "
           f"последнего счёта ещё не дошли бы {money(not_arrived(found, 30)[0])} из {money(total)}. "
@@ -339,6 +346,12 @@ def forecast(f: Facts) -> list:
         KeepTogether([
             survival_curve(risky["steps"], other["steps"], WIDTH * 0.62, 104),
             p("Рисунок 2. Доля крупных сумм, которые ещё лежат на счёте", UNDER)]),
+        p("Очередь дел подстраивается под решения аналитика. Он отмечает в деле «Подтвердилось» "
+          "или «Обычный перевод», и похожие дела поднимаются или опускаются. Рядом написано, "
+          "на какое дело они похожи и чем. Город, канал и возраст счёта в сравнение не входят, "
+          "оценки не меняются. На 20 синтетических файлах, чтобы найти 95% схем, "
+          f"в среднем открывали {after} лишнего дела вместо {before}. Всё считается на "
+          "компьютере аналитика."),
     ]
 
 
@@ -478,7 +491,8 @@ def components() -> list:
         p("11 Внешние компоненты и ИИ", HEAD),
         p("ИИ-ассистент при разработке: Claude Code (Anthropic), с его помощью написаны код, тесты "
           "и тексты, в том числе этот отчёт. ИИ в самой программе: Isolation Forest с весом "
-          f"{model}, код написан в проекте. Черновик справки от Claude API можно включить в "
+          f"{model} и очередь дел, которая учится на решениях аналитика, код написан в проекте. "
+          "Черновик справки от Claude API можно включить в "
           "приложении. По кнопке уходят посчитанные признаки и номера операций, без сумм, номеров "
           "счетов и городов."),
         p("Библиотеки: pandas, NumPy, SciPy, NetworkX, ReportLab (BSD), Streamlit (Apache-2.0), "

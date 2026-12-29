@@ -24,6 +24,7 @@ from trace_lite.diagnostics import rule_combinations, rule_statistics
 from trace_lite.early import alarm_text, first_alarm
 from trace_lite.forecast import arrivals, next_move
 from trace_lite.forecast import overview as forecast_overview
+from trace_lite.learning import TRAIT_RULES, all_traits
 from trace_lite.network import communities, suspicious_groups
 from trace_lite.notes import CHECKS, VICTIM_NOTE, account_checks, account_excuses
 from trace_lite.quality import evaluate
@@ -90,7 +91,7 @@ def overview(file: Opened) -> dict:
                for k, r in RULES.items()},
         chains=list(map(route, a.chains)), cycles=list(map(route, a.cycles)),
         groups=suspicious_groups(a), communities=communities(a),
-        cases=[case_row(case) for case in build_cases(a)],
+        cases=[case_row(a, case) for case in build_cases(a)], trait_rules=TRAIT_RULES,
         middlemen=int((a.accounts["role"] == MIDDLE).sum()),
         cleared=[dict(title=g.title, found=g.found, why=g.why,
                       tids=list(g.operations.sort_values("amount", ascending=False)
@@ -101,11 +102,11 @@ def overview(file: Opened) -> dict:
     )
 
 
-def case_row(case: Case) -> dict:
+def case_row(analysis: Analysis, case: Case) -> dict:
     """Дело в списке: всё, кроме движения денег."""
     span = duration((case.end - case.start).total_seconds() / 60) if case.end > case.start else ""
     return dict(asdict(case), start=case.start.isoformat(), end=case.end.isoformat(), span=span,
-                route=case.route)
+                route=case.route, traits=all_traits(analysis)[case.number])
 
 
 def facts(analysis: Analysis) -> dict:

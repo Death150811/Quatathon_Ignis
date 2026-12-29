@@ -10,10 +10,11 @@ from trace_lite import Analysis
 from trace_lite.assistant import QUESTIONS, answer
 from trace_lite.cases import build_cases
 from trace_lite.command import EXAMPLES, Reply, reply
+from trace_lite.learning import hint
 
 from .accounts import accounts_view
 from .cases import case_row
-from .common import go_to, plain, show_table, transactions_view
+from .common import decisions, go_to, plain, show_table, transactions_view
 
 ROWS = 50
 
@@ -40,7 +41,7 @@ def render(analysis: Analysis) -> None:
         return
     with st.container(border=True):
         st.caption(f"Вы спросили: {plain(asked)}")
-        show(analysis, reply(analysis, asked))
+        show(analysis, reply(analysis, asked, decisions(build_cases(analysis))))
 
 
 def show(analysis: Analysis, found: Reply) -> None:
@@ -77,8 +78,9 @@ def _accounts(analysis: Analysis, found: Reply) -> None:
 
 def _cases(analysis: Analysis, found: Reply) -> None:
     cases = build_cases(analysis)
+    decided = decisions(cases)
     for number in found.ids[:ROWS]:
-        case_row(cases[number - 1])
+        case_row(cases[number - 1], hint(analysis, cases[number - 1], decided).text)
 
 
 def _operation(analysis: Analysis, found: Reply) -> None:

@@ -98,7 +98,7 @@ function start(data,name,example){
   const before=lastFile(example?'':name)
   lostFile=example&&!d&&before||'' // страницу обновили: свой файл на диске, сайт его не хранит
   tableState={}
-  d=data;tx=d.tx;acc=d.accounts;filename=name;wallets=null;caseFilter={q:'',kind:'',shown:CASES_SHOWN}
+  d=data;tx=d.tx;acc=d.accounts;filename=name;wallets=null;caseFilter={q:'',kind:'',order:'',shown:CASES_SHOWN}
   byId=new Map(tx.map(t=>[t.transaction_id,t]));byAcc=new Map(acc.map(a=>[a.account,a]))
   focus=acc[0].account;arrived=null;review.clear();graphMode=routeIndex=groupIndex=graphStep=0;hops=1;graphZoom=1;initialRisk=''
   days=unique(tx.map(t=>t.timestamp.slice(0,10))).sort()
@@ -124,11 +124,11 @@ function go(p,item=''){
   current=Object.hasOwn(pages,p)?p:'overview'
   item=current==='cases'&&d.cases[item-1]?String(+item):''
   document.body.dataset.page=current
-  const titles={overview:['Обзор переводов',operations(tx.length)+' в файле '+filename],cases:['Дела для проверки','Связанные подозрительные переводы, собранные в одну историю.'],
+  const titles={overview:['Обзор переводов',operations(tx.length)+' в файле '+filename],cases:['Дела для проверки','Подозрительные переводы, связанные между собой.'],
     graph:['Граф переводов','Кто кому платил: входящие слева, исходящие справа.'],forecast:['Прогноз: сколько времени на проверку','Как долго деньги лежат на счёте и когда уходят дальше.'],
     ask:['Помощник','Спросите о переводах обычными словами. Считает по открытому файлу, без интернета и языковой модели.'],risks:['Операции по риску','Все операции файла: сверху самая высокая оценка.'],
-    accounts:['Счета','История, роль и поведение каждого счёта.'],data:['Что в файле','Все колонки CSV, сводки по ним и поиск нужных переводов.'],crypto:['Крипто-кошельки','Возможные связи банковских счетов с кошельками из второго файла.'],
-    method:['Как считается оценка','Правила, формула, проверки и границы анализа.'],export:['Экспорт','Файлы с результатами и ваш список проверки.']}
+    accounts:['Счета','Счета из файла, их переводы и оценки.'],data:['Что в файле','Все колонки CSV, сводки по ним и поиск нужных переводов.'],crypto:['Крипто-кошельки','Возможные связи банковских счетов с кошельками из второго файла.'],
+    method:['Как считается оценка','Правила, проверки и слабые места.'],export:['Экспорт','Файлы с результатами и ваш список проверки.']}
   $('h1').textContent=item?'Дело '+item:titles[current][0]
   $('.page-description').textContent=titles[current][1]
   $('#page-tools').innerHTML=current==='overview'?btn('story',icon('play')+'Как это работает, 13 секунд'):''
@@ -193,7 +193,7 @@ function plot(){
   let readout=$('#chart-readout')
   if(!readout){readout=document.createElement('div');readout.id='chart-readout';readout.setAttribute('aria-live','polite');el.after(readout)}
   readout.innerHTML=picked?`<span>${date(picked.key)}${picked.key===picked.end?'':' - '+date(picked.end)}</span><b>${amount?money(picked.sum):operations(picked.n)}</b><span>Высокий риск: ${amount?money(picked.highSum):picked.high}</span>`:
-    `<span>${size>1?'Периоды по '+amountOf(size,'дню','дня','дней'):'Нажмите на столбец для деталей'}</span><b>${amount?money(count(tx)):operations(tx.length)}</b><span>За весь файл</span>`
+    `<span>${size>1?'Периоды по '+amountOf(size,'дню','дня','дней'):'Нажмите на столбец, чтобы увидеть подробности'}</span><b>${amount?money(count(tx)):operations(tx.length)}</b><span>За весь файл</span>`
 }
 window.addEventListener('resize',plot)
 
@@ -204,7 +204,7 @@ function overview(){
   const kpi=(title,value,sub,href,tone='')=>`<${href?`a href="${href}"`:'div'} class="kpi ${tone}"><span>${title}</span><strong>${value}</strong><small>${sub}</small></${href?'a':'div'}>`
   page.innerHTML=`
   ${lostFile?`<div class="notice">Страница обновлена, поэтому открыт демо-файл. Сайт не хранит ваши данные: загрузите <b>${esc(lostFile)}</b> ещё раз. ${btn('upload','Загрузить','','link')}</div>`:''}
-  ${d.warnings.length?'<div class="notice warning">В файле есть строки или признаки, требующие внимания. <a href="#data">Проверить данные</a></div>':''}
+  ${d.warnings.length?'<div class="notice warning">К файлу есть замечания. <a href="#data">Проверить данные</a></div>':''}
   ${qualityLine()}
   <section class="kpis">
     ${kpi('Дел для проверки',fmt(d.cases.length),short(count(d.cases))+' в этих схемах','#cases')}
@@ -214,7 +214,7 @@ function overview(){
     ${kpi('Счетов в файле',fmt(acc.length),fmt(acc.filter(high).length)+' с высокой оценкой','#accounts')}
   </section>
   <div class="two">
-    <div><section class="panel"><div class="heading"><div><h2>С чего начать</h2><p class="subheading">Подозрительные переводы, связанные в схемы. Самые серьёзные сверху.</p></div><a class="button" href="#cases">Все дела</a></div>${caseQueue()}</section>
+    <div><section class="panel"><div class="heading"><div><h2>С чего начать</h2><p class="subheading">Подозрительные переводы, связанные в схемы. ${decisions().size?'Порядок учитывает ваши решения.':'Самые серьёзные сверху.'}</p></div><a class="button" href="#cases">Все дела</a></div>${caseQueue()}</section>
     <section class="panel activity"><div class="heading"><div><h2>Переводы по времени</h2><p class="subheading">Количество операций за период</p></div><div class="chart-controls"><select id="measure" aria-label="Показатель графика"><option value="count">Операции</option><option value="amount">Объём, ₸</option></select><select aria-label="Интервал" id="interval"><option value="day">По дням</option><option value="week">По 7 дней</option></select></div></div>
       <svg class="plot" role="img" aria-label="Число операций за период"></svg>
       <div class="legend" style="margin-top:8px"><span>${dot('var(--bar)')}Все переводы</span><span>${dot(colors[2])}Высокий риск</span></div></section>
@@ -229,7 +229,7 @@ function overview(){
         <div class="level-list">${levels.map((name,i)=>btn('level',`${dot(colors[i])}<span>${name}, ${['0-39','40-69','70-100'][i]}</span><b>${fmt(sizes[i])}</b>`,i)).reverse().join('')}</div></section>
       ${kinds.length?`<section class="panel"><h2>Виды схем</h2><div class="kind-list">${kinds.map(([kind,n])=>btn('kind',`<span>${esc(content.kinds[kind])}</span><b>${n}</b>`,kind)).join('')}</div></section>`:''}
       <section class="panel"><h2>Что стоит за оценкой</h2><p class="subheading">Признаки в операциях высокого риска</p>
-    ${patterns.length?patterns.map(p=>`<div class="pattern"><div><span>${esc(p.title)}</span><b>${p.n}</b></div><div class="pattern-track"><i style="width:${p.n/patterns[0].n*100}%"></i></div></div>`).join(''):'<p class="muted">Нет сигналов высокого риска.</p>'}
+    ${patterns.length?patterns.map(p=>`<div class="pattern"><div><span>${esc(p.title)}</span><b>${p.n}</b></div><div class="pattern-track"><i style="width:${p.n/patterns[0].n*100}%"></i></div></div>`).join(''):'<p class="muted">Операций высокого риска нет.</p>'}
     <p style="margin-top:14px"><a class="text-link" href="#method">Как формируется оценка</a></p></section>
     </div>
   </div>
@@ -347,13 +347,13 @@ function account(id,keepTab=false){
   const a=byAcc.get(id),rows=historyOf(id)
   const routes=[...d.chains,...d.cycles].filter(r=>r.some(k=>[byId.get(k).sender_account,byId.get(k).receiver_account].includes(id)))
   const body=accountTab===1?questionsTab():accountTab===0?`${a.tags.includes(d.victim.tag)?`<p class="notice">${esc(d.victim.note)}</p>`:''}<div class="account-analysis">${scoreCard(a.risk_score,'Оценка по поведению и связям в загруженном файле.')}<section class="account-reasons">${detailHead('Что привлекло внимание')}${list(a.reasons)}${a.tags.length?`<div class="tag-list">${a.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</section></div>
-  <div class="account-detail-grid"><section class="detail-section">${detailHead('Из чего складывается риск')}${Object.entries(a.components).length?Object.entries(a.components).map(([k,v])=>`<div class="component"><div><span>${esc(k)}</span><b>${fmt(v*100)}%</b></div><div><i style="width:${v*100}%"></i></div></div>`).join(''):'<p class="muted">Дополнительных оснований не найдено.</p>'}</section>
+  <div class="account-detail-grid"><section class="detail-section">${detailHead('Из чего складывается риск')}${Object.entries(a.components).length?Object.entries(a.components).map(([k,v])=>`<div class="component"><div><span>${esc(k)}</span><b>${fmt(v*100)}%</b></div><div><i style="width:${v*100}%"></i></div></div>`).join(''):'<p class="muted">Других причин нет.</p>'}</section>
   <section class="detail-section">${detailHead('Что проверить')}<div id="checks">${waiting('Собираем советы')}</div></section></div>
   <section class="explanation-box" id="excuses" hidden></section>
   <p class="detail-footnote">Роль счёта это предположение по переводам. Высокая оценка не доказывает мошенничество. Решение принимает человек.</p>`:
   accountTab===2?`<div class="history-heading"><h3>${operations(rows.length)} за период</h3><p>${rows.length?time(rows[0].timestamp)+' - '+time(rows.at(-1).timestamp):''}</p></div>${table(rows,csvCols)}`:
   routes.length?routes.map((r,i)=>`<section class="account-route"><div class="split"><h3>Маршрут, ${transfers(r.length)}</h3><span class="muted">${money(byId.get(r[0]).amount)}</span></div><div class="route-account-list">${[byId.get(r[0]).sender_account,...r.map(k=>byId.get(k).receiver_account)].map(x=>`<span>${link('account',x)}</span>`).join('<i></i>')}</div><div class="row">${r.map(x=>link('tx',x)).join('')}${btn('routeOpen','Открыть маршрут',JSON.stringify(r),'route-open')}</div></section>`).join(''):
-  empty('В цепочках не найден','Для этого счёта не обнаружены цепочки быстрой пересылки или круговые переводы.')
+  empty('В цепочках не найден','Цепочек и круговых переводов у этого счёта нет.')
   popup(`Счёт ${esc(id)}<span class="account-role">${roleChip(a.role)}</span>`,`<div class="detail-actions">${d.cases.filter(c=>c.accounts.includes(id)).map(caseButton).join('')}${reviewBtn('счёт',id)}${btn('showGraph',icon('graph',16)+'Связи счёта',id)}${btn('pdf','Отчёт PDF',id)}${btn('accountCsv','Операции CSV',id)}</div>
     <div class="account-stats">${stat('Получено',money(a.received_sum),'Входящих операций: '+a.received_count)}${stat('Отправлено',money(a.sent_sum),'Исходящих операций: '+a.sent_count)}${stat('Контрагенты',a.counterparties,a.age_days!=null?'Возраст счёта: '+ageText(a.age_days):'Возраст счёта неизвестен')}</div>${walletNote([id])}
     ${tab(['Справка','Спросить о счёте',`История операций (${rows.length})`,`Маршруты (${routes.length})`],accountTab,'accountTab')}<div class="account-body">${body}</div>`)
@@ -459,9 +459,9 @@ function graph(){
   const allRouteRows=route.map(k=>byId.get(k))
   const inspector=graphMode===1&&route.length?`${detailHead('Переводы маршрута')}<div class="route-timeline">${allRouteRows.map((t,i)=>`<button class="timeline-step ${i<graphStep?'is-shown':''} ${i===graphStep-1?'is-current':''}" data-act="graphStep" data-id="${i+1}"><span class="step-index">${i+1}</span><div><b>${esc(t.sender_account)}</b><span>${esc(t.receiver_account)}</span><small>${money(t.amount)}, ${time(t.timestamp)}</small></div></button>`).join('')}</div><p class="inspector-note">Нажмите на шаг, чтобы проследить движение денег до этого перевода.</p>`:
     `${detailHead(esc(shownAccount.account))}<div class="inspector-role">${roleChip(shownAccount.role)} ${badge(shownAccount.risk_score)}</div><dl class="inspector-facts"><div><dt>Получено</dt><dd>${money(shownAccount.received_sum)}</dd></div><div><dt>Отправлено</dt><dd>${money(shownAccount.sent_sum)}</dd></div><div><dt>Контрагенты</dt><dd>${shownAccount.counterparties}</dd></div></dl><p class="inspector-reason">${esc(shownAccount.reasons[0])}</p>${btn('account','Аналитическая справка',shownAccount.account,'inspector-open')}<div class="inspector-help"><h4>Как читать граф</h4><p>Стрелка показывает направление перевода. В узле написана оценка счёта, точка рядом показывает её уровень. Связь окрашена по самой рискованной из своих операций.</p><div class="role-key">${[['Источник','треугольник'],['Посредник','ромб'],['Сборщик','квадрат'],['Получатель','круг'],['Без роли','серый круг']].map(([role,shape])=>`<span class="role-chip ${roleClass(role)}">${role}, ${shape}</span>`).join('')}</div></div>`
-  page.innerHTML=`<div class="graph-modes">${tab(modes,graphMode,'graphMode')}</div><section class="graph-workspace"><div class="graph-toolbar">${controls||'<p class="muted">Для этого режима не найдены связанные переводы.</p>'}</div>
+  page.innerHTML=`<div class="graph-modes">${tab(modes,graphMode,'graphMode')}</div><section class="graph-workspace"><div class="graph-toolbar">${controls||'<p class="muted">Таких переводов в файле нет.</p>'}</div>
   <div class="graph-layout"><section class="graph-canvas-area"><div class="canvas-heading"><div><h2>${title||modes[graphMode]}</h2><p>${subtitle}</p></div><div class="zoom-controls"><button data-act="zoomOut" aria-label="Уменьшить граф"><i class="minus"></i></button><button data-act="zoomReset" aria-label="Сбросить масштаб">100%</button><button data-act="zoomIn" aria-label="Увеличить граф">+</button></div></div><div class="graph-legend">${levels.map((l,i)=>`<span>${dot(colors[i])}${l} риск</span>`).join('')}</div>
-  <div id="net" class="graph-net">${diagram(rows,center,graphMode===1?allRouteRows:null)}</div>${GRAPH_SWIPE}<div class="canvas-footer"><span>Нажмите на счёт для открытия справки</span><span id="net-total">${transfers(rows.length)}, ${money(count(rows))}</span></div></section>
+  <div id="net" class="graph-net">${diagram(rows,center,graphMode===1?allRouteRows:null)}</div>${GRAPH_SWIPE}<div class="canvas-footer"><span>Нажмите на счёт, чтобы открыть справку</span><span id="net-total">${transfers(rows.length)}, ${money(count(rows))}</span></div></section>
   <section class="graph-inspector">${inspector}</section></div></section>
   <details class="graph-transfers"><summary>Переводы в выбранной области <span>${rows.length}</span></summary><div>${table(rows)}</div></details>`
   if(!graphMode){$('#account').value=focus;$('#account').onchange=e=>{focus=e.target.value;graphZoom=1;graph()}}
@@ -489,11 +489,17 @@ function showStep(step){
   $('.graph-transfers summary span').textContent=rows.length;$('.graph-transfers>div').innerHTML=table(rows)
   setGraphZoom();bindGraphInteractions()
 }
-const statuses=['На проверке','Проверено, вопросов нет','Нужна дополнительная информация']
+const CONFIRMED='Подозрение подтвердилось',ORDINARY='Проверено, вопросов нет'
+const statuses=['На проверке',CONFIRMED,ORDINARY,'Нужна дополнительная информация']
+function markForReview(kind,key){
+  if(review.has(kind+key))return
+  const marked=kind==='дело'?d.cases[key-1]:(kind==='счёт'?byAcc:byId).get(key)
+  review.set(kind+key,{kind,id:key,name:kind==='дело'?`Дело ${key}: ${marked.title}`:key,score:marked.score??marked.risk_score,status:statuses[0],comment:'',at:new Date().toLocaleString('ru-RU')})
+}
 function exportsPage(){
-  page.innerHTML=`<div class="export-layout"><section class="export-files">${detailHead('Результаты анализа')}<div class="download-file"><span class="download-icon">${icon('file',24)}</span><div><h3>Все оценки операций</h3><p>results.csv, ${amountOf(tx.length,'строка','строки','строк')}, две колонки</p></div>${btn('results','Скачать CSV','','primary')}</div><div class="download-file"><span class="download-icon">${icon('risks',24)}</span><div><h3>Операции высокого риска</h3><p>${operations(tx.filter(high).length)}: суммы, оценки и причины</p></div>${btn('suspicious','Скачать CSV')}</div><p class="export-note">Выгрузки содержат те же оценки, что и интерфейс.</p></section>
+  page.innerHTML=`<div class="export-layout"><section class="export-files">${detailHead('Результаты анализа')}<div class="download-file"><span class="download-icon">${icon('file',24)}</span><div><h3>Все оценки операций</h3><p>results.csv, ${amountOf(tx.length,'строка','строки','строк')}, две колонки</p></div>${btn('results','Скачать CSV','','primary')}</div><div class="download-file"><span class="download-icon">${icon('risks',24)}</span><div><h3>Операции высокого риска</h3><p>${operations(tx.filter(high).length)}: суммы, оценки и причины</p></div>${btn('suspicious','Скачать CSV')}</div><p class="export-note">В файлах те же оценки, что и на экране.</p></section>
   <section class="export-account">${detailHead('Отчёт по счёту')}<label>Счёт${accountSelect()}</label><div id="export-preview"></div><div class="row">${btn('pdf','Справка PDF','','primary')}${btn('accountCsv','Операции CSV')}</div></section></div>
-  <section class="review-register"><div class="heading"><div>${detailHead('Список проверки')}<p>Отмечено: ${review.size}</p></div>${review.size?btn('saveReview','Скачать список CSV'):''}</div>${review.size?`<div class="scroll"><table><thead><tr><th>Объект</th><th>Риск</th><th>Статус</th><th>Комментарий</th><th></th></tr></thead><tbody>${[...review.values()].map((v,i)=>`<tr><td>${v.kind==='дело'?btn('case',esc(v.name),v.id,'link'):link(v.kind==='счёт'?'account':'tx',v.id)}<small class="review-type">${v.kind}</small></td><td>${badge(v.score)}</td><td><select aria-label="Статус ${esc(v.id)}" data-status="${i}">${statuses.map(s=>option(s)).join('')}</select></td><td><input aria-label="Комментарий ${esc(v.id)}" data-comment="${i}" placeholder="Добавить заметку" value="${esc(v.comment)}"></td><td>${btn('remove','Убрать',i,'link')}</td></tr>`).join('')}</tbody></table></div>`:empty('Список пока пуст','Откройте дело, операцию или счёт и нажмите «Отметить для проверки».')}<p class="review-footnote">Список хранится в текущей вкладке до перезагрузки или смены файла. Скачайте его перед закрытием.</p></section>`
+  <section class="review-register"><div class="heading"><div>${detailHead('Список проверки')}<p>Отмечено: ${review.size}</p></div>${review.size?btn('saveReview','Скачать список CSV'):''}</div>${review.size?`<div class="scroll"><table><thead><tr><th>Объект</th><th>Риск</th><th>Статус</th><th>Комментарий</th><th></th></tr></thead><tbody>${[...review.values()].map((v,i)=>`<tr><td>${v.kind==='дело'?btn('case',esc(v.name),v.id,'link'):link(v.kind==='счёт'?'account':'tx',v.id)}<small class="review-type">${v.kind}</small></td><td>${badge(v.score)}</td><td><select aria-label="Статус ${esc(v.id)}" data-status="${i}">${statuses.map(s=>option(s)).join('')}</select></td><td><input aria-label="Комментарий ${esc(v.id)}" data-comment="${i}" placeholder="Добавить заметку" value="${esc(v.comment)}"></td><td>${btn('remove','Убрать',i,'link')}</td></tr>`).join('')}</tbody></table></div>`:empty('Список пока пуст','Откройте дело, операцию или счёт и нажмите «Отметить для проверки».')}<p class="review-footnote">Список хранится в текущей вкладке до перезагрузки или смены файла. Перед закрытием скачайте его.</p></section>`
   const preview=()=>{const a=byAcc.get(focus);$('#export-preview').innerHTML=`<div class="split"><span>${esc(a.role)}</span>${badge(a.risk_score)}</div><p>${operations(a.tx_count)}, ${amountOf(a.counterparties,'контрагент','контрагента','контрагентов')}</p>`}
   $('#account').value=focus;$('#account').onchange=e=>{focus=e.target.value;preview()};preview()
   ;[...review.values()].forEach((v,i)=>{
@@ -542,7 +548,7 @@ document.addEventListener('click',e=>{
     case 'upload':upload();break
     case 'demo':demo();break
     case 'level':initialRisk=id;go('risks');break
-    case 'kind':caseFilter={q:'',kind:id,shown:CASES_SHOWN};go('cases');break
+    case 'kind':caseFilter={q:'',kind:id,order:'',shown:CASES_SHOWN};go('cases');break
     case 'story':showStory();break
     case 'example':sendQuestion(id);break
     case 'countArrivals':fillArrivals(true);break
@@ -571,9 +577,12 @@ document.addEventListener('click',e=>{
     case 'zoomOut':graphZoom=Math.max(.75,graphZoom-.25);setGraphZoom();bindGraphInteractions();break
     case 'zoomReset':graphZoom=1;graphPanX=graphPanY=0;setGraphZoom();bindGraphInteractions();break
     case 'review':{
-      const kind=id.split(':',1)[0],key=id.slice(kind.length+1),marked=kind==='дело'?d.cases[key-1]:(kind==='счёт'?byAcc:byId).get(key)
-      review.set(kind+key,{kind,id:key,name:kind==='дело'?`Дело ${key}: ${marked.title}`:key,score:marked.score??marked.risk_score,status:statuses[0],comment:'',at:new Date().toLocaleString('ru-RU')})
+      const kind=id.split(':',1)[0],key=id.slice(kind.length+1)
+      markForReview(kind,key)
       el.outerHTML=reviewBtn(kind,key);if(current==='export')exportsPage();break
+    }
+    case 'decide':{
+      const [n,value]=id.split(':');decide(+n,value==='true');showVerdict(d.cases[n-1]);$(`[data-id="${id}"]`).focus();break
     }
     case 'reviews':go('export');break
     case 'remove':review.delete([...review.keys()][+id]);exportsPage();break

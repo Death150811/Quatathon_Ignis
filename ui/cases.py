@@ -12,11 +12,13 @@ from trace_lite.cases import Case, build_cases, duration
 from trace_lite.context import minutes_text, money, plural
 from trace_lite.early import Alarm, alarm_text, first_alarm
 from trace_lite.forecast import next_move
+from trace_lite.learning import advice_text, agreement, hint, queue
 from trace_lite.tape import MAX_DRAWN, tape_data
 from trace_lite.tracing import Trace, trace_money
 
 from . import motion
-from .common import go_to, plain, review_button, show_table, transactions_view
+from .common import (case_item, decide, decisions, go_to, plain, review_button, show_table,
+                     transactions_view)
 from .crypto import wallet_note
 from .widgets import heading, scheme, score_pill
 
@@ -28,7 +30,7 @@ def all_operations() -> None:
               kwargs={"risk_filter": "Все", "risk_search": ""})
 
 
-def case_row(case: Case) -> None:
+def case_row(case: Case, note: str = "") -> None:
     count = len(case.tids)
     when = (f"{case.start:%d.%m, %H:%M}. {count} "
             f"{plural(count, 'операция', 'операции', 'операций')}")
@@ -39,7 +41,8 @@ def case_row(case: Case) -> None:
             f'<div class="tl-case">{scheme(case.kind)}<div>'
             f'<h4>{case.number}. {escape(case.summary)}</h4>'
             f'<p>{score_pill(case.score)} {escape(case.title)}</p>'
-            f'<p class="tl-muted">{escape(when + route)}</p></div></div>')
+            f'<p class="tl-muted">{escape(when + route)}</p>'
+            + (f'<p class="tl-muted">{escape(note)}</p>' if note else "") + '</div></div>')
         right.button("Открыть дело", key=f"case_open_{case.number}",
                      on_click=go_to, args=("Дела",),
                      kwargs={"selected_case": case.number}, width="stretch")
@@ -52,10 +55,13 @@ def case_queue(analysis: Analysis, limit: int) -> None:
         st.info("Операций высокого риска нет, отдельные дела не открыты.")
         all_operations()
         return
-    for case in cases[:limit]:
-        case_row(case)
+    decided = decisions(cases)
+    solved = [(case, None) for case in cases if case.number in decided]
+    for case, found in (queue(analysis, decided) + solved)[:limit]:
+        case_row(case, found.text if found else "Разобрано.")
     left, right = st.columns([5, 1], vertical_alignment="center")
-    left.caption("Сверху дела с большей оценкой, при равной с большей суммой. Одиночные необычные "
+    left.caption("Порядок учитывает ваши решения, разобранные дела в конце." if decided else
+                 "Сверху дела с большей оценкой, при равной с большей суммой. Одиночные необычные "
                  "переводы в конце.")
     right.button(f"Все дела ({len(cases)})", on_click=go_to, args=("Дела",), width="stretch")
 
@@ -123,12 +129,39 @@ def show_case(loaded: LoadResult, analysis: Analysis, case: Case) -> None:
                 table[table["transaction_id"].isin(case.tids)].sort_values("timestamp")))
 
 
+def verdict(analysis: Analysis, case: Case) -> None:
+    """Решение аналитика и что из него следует для остальных дел."""
+    st.markdown("#### Ваше решение")
+    decided = decisions(build_cases(analysis))
+    mine = decided.get(case.number)
+    for value, label in ((True, "Подтвердилось"), (False, "Обычный перевод")):
+        st.button(label, key=f"decide_{case.number}_{value}", width="stretch",
+                  type="primary" if mine is value else "secondary",
+                  on_click=decide, args=(case, value))
+    if mine is None:
+        found = hint(analysis, case, decided)
+        st.markdown(f"{found.text} По вашим решениям "
+                    + ("скорее подтвердится." if found.chance >= 0.5 else
+                       "скорее обычный перевод.") if found.text else
+                    "Отметьте итог проверки, и порядок остальных дел подстроится под ваши решения.")
+    else:
+        text, order = advice_text(analysis, decided)
+        st.markdown(text)
+        if order:
+            st.button(f"Открыть дело {order[0]}", key="next_case", on_click=go_to,
+                      args=("Дела",), kwargs={"selected_case": order[0]}, width="stretch")
+    hits, total = agreement(analysis, decided)
+    if total:
+        st.caption(f"Подсказка совпала с вашим решением: {hits} из {total}.")
+
+
 def inspector(analysis: Analysis, case: Case) -> None:
+    verdict(analysis, case)
     st.markdown("#### Почему обратить внимание\n" + "\n".join(
         f"- {plain(text)}" for text in case.why))
     st.markdown("#### Что проверить")
     st.markdown(f"{case.check} Начните со счёта **{plain(case.start_account)}**.")
-    review_button("дело", f"Дело {case.number}: {case.title}", case.score,
+    review_button("дело", case_item(case), case.score,
                   key=f"review_case_{case.number}", main=True)
     st.button(f"Открыть счёт {case.start_account}", on_click=go_to, args=("Счета",),
               kwargs={"selected_account": case.start_account}, width="stretch")
@@ -184,6 +217,12 @@ def render(loaded: LoadResult, analysis: Analysis) -> None:
     numbers = [case.number for case in cases]
     if st.session_state.get("selected_case") not in numbers:
         st.session_state["selected_case"] = numbers[0]
-    number = st.selectbox(f"Дело (всего {len(cases)}, сверху самые серьёзные)", numbers,
-                          key="selected_case", format_func=lambda n: cases[n - 1].label)
+    decided = decisions(cases)
+    if decided:
+        numbers = [case.number for case, _ in queue(analysis, decided)] + sorted(decided)
+    number = st.selectbox(f"Дело (всего {len(cases)}, "
+                          + (f"разобрано {len(decided)}, порядок по вашим решениям)" if decided
+                             else "сверху самые серьёзные)"), numbers, key="selected_case",
+                          format_func=lambda n: cases[n - 1].label
+                          + (", разобрано" if n in decided else ""))
     show_case(loaded, analysis, cases[number - 1])

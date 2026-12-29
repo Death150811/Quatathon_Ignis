@@ -89,7 +89,7 @@ function parse(text,file,words){
 const FILTERS=['low','high','risk','hours','dates','days','city','channel','young','largest']
 const answer=(view,text='',understood=[],ids=[],question='')=>({view,text,understood,unknown:[],ids,question})
 const total=items=>items.reduce((n,t)=>n+t.amount,0)
-function decide(got,file){
+function decide(got,file,decided){
   const {cases}=file,asked=got.intent,filters=FILTERS.filter(k=>k in got)
   if(got.ids.length){
     const t=file.byId.get(got.ids[0]),[reason]=t.reasons
@@ -104,6 +104,10 @@ function decide(got,file){
     return answer('account',`${a.account}: оценка ${a.risk_score}, роль ${a.role.toLowerCase()}. Получено ${money(a.received_sum)}, отправлено ${money(a.sent_sum)}.`,['счёт '+a.account],[a.account],['why','money','check','innocent'].includes(asked)?asked:'why')
   }
   if(['forecast','method','help'].includes(asked)&&!filters.length)return answer(asked)
+  if(!filters.length&&!got.kind&&!got.role&&(asked==='next'||asked==='start'&&decided.size)){
+    const [text,order]=root.TraceLearning.advice(file,decided)
+    return answer('cases',text,[],order)
+  }
   if(got.kind||!filters.length&&!got.role&&(got.cases||['start','check'].includes(asked))){
     const found=cases.filter(c=>!got.kind||c.kind===got.kind)
     return answer('cases',found.length?`${found.length} ${plural(found.length,'дело','дела','дел')} на ${money(total(found))}. Сверху самые серьёзные.`:'Таких дел в файле нет.',got.kind?['вид схемы: '+file.kinds[got.kind].toLowerCase()]:[],found.map(c=>c.number))
@@ -139,12 +143,12 @@ function rows(got,file){
 // Открытый файл в виде, удобном для разбора вопросов.
 function prepare(data,content){
   const byId=new Map(data.tx.map(t=>[t.transaction_id,t])),byAcc=new Map(data.accounts.map(a=>[a.account,a]))
-  return {tx:data.tx,accounts:data.accounts,cases:data.cases,channels:data.channels,kinds:content.kinds,byId,byAcc,words:content.words,
+  return {tx:data.tx,accounts:data.accounts,cases:data.cases,channels:data.channels,kinds:content.kinds,byId,byAcc,words:content.words,rules:data.rules,trait_rules:data.trait_rules,
     names:new Map([...byId.keys(),...byAcc.keys()].sort().map(x=>[x.toLowerCase(),x])),
     cities:[...new Set(data.tx.map(t=>t.city))].filter(Boolean).sort((a,b)=>b.length-a.length||(a<b?-1:1))}
 }
-function reply(file,text){
-  const got=parse(text,file,file.words),result=decide(got,file)
+function reply(file,text,decided=new Map()){
+  const got=parse(text,file,file.words),result=decide(got,file,decided)
   return {...result,understood:[...got.understood,...result.understood],unknown:got.unknown}
 }
 root.TraceCommand={prepare,reply,gap:' '}

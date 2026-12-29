@@ -6,7 +6,7 @@ const ANSWER_ROWS=50
 function askPage(){
   if(!asked){page.innerHTML=`<section class="panel answer"><h2>Например</h2><div class="examples">${examples()}</div>
     <p class="muted">Помощник понимает номера счетов и операций, суммы, даты, время суток, города, каналы, роли, уровни риска и виды схем. Если чего-то не понял, так и напишет.</p></section>`;return}
-  const r=TraceCommand.reply(finder,asked)
+  const r=TraceCommand.reply(finder,asked,decisions())
   const chips=r.understood.length||r.unknown.length?`<div class="chips">${r.understood.map(x=>`<span>${esc(x)}</span>`).join('')}${r.unknown.map(x=>`<span class="odd">не понял: ${esc(x)}</span>`).join('')}</div>`:''
   page.innerHTML=`<section class="panel answer"><p class="muted">Вы спросили: ${esc(asked)}</p>${chips}<div id="reply"></div></section>`
   showReply(r,$('#reply'))
@@ -19,7 +19,7 @@ function showReply(r,host){
     answerRows=r.ids
     host.innerHTML=said+(r.ids.length?`<div class="row" style="margin:10px 0">${btn('answerCsv',icon('download')+'Скачать CSV')}</div>`+table(r.ids.slice(0,ANSWER_ROWS).map(k=>byId.get(k)),{...txCols,reasons:'Причины'})+more(r.ids.length,', все в CSV'):'')
   }else if(r.view==='accounts')host.innerHTML=said+(r.ids.length?table(r.ids.slice(0,ANSWER_ROWS).map(k=>byAcc.get(k)),accCols)+more(r.ids.length,''):'')
-  else if(r.view==='cases'||r.view==='case')host.innerHTML=said+(r.ids.length?`<div class="case-list" style="margin-top:12px">${r.ids.map(n=>caseRow(d.cases[n-1])).join('')}</div>`:'')
+  else if(r.view==='cases'||r.view==='case')host.innerHTML=said+(r.ids.length?`<div class="case-list" style="margin-top:12px">${r.ids.map(n=>caseRow(d.cases[n-1],TraceLearning.hint(d,d.cases[n-1],decisions()).text)).join('')}</div>`:'')
   else if(r.view==='operation')host.innerHTML=said+`<div class="row" style="margin-top:12px">${btn('tx','Открыть операцию',r.ids[0],'primary')}${caseButton(caseOf(c=>c.tids.includes(r.ids[0])))}</div>`
   else if(r.view==='account'){
     const [id]=r.ids

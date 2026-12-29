@@ -162,6 +162,11 @@ tr[data-act]{cursor:pointer}tr[data-act]:hover td{background:var(--hover)}
 details>summary{cursor:pointer}
 .pager,.register-count,.queue-foot,.chart-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:.9375rem}
 .register-count{margin:12px 0 8px}
+/* Решение аналитика по делу */
+.verdict-buttons{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}.verdict-buttons button{padding-inline:6px}.verdict-buttons [aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:#fff}
+#verdict{display:grid;gap:6px;justify-items:start}#verdict>*{margin:0}#verdict>.verdict-buttons{justify-self:stretch}
+.verdict{justify-self:start;width:fit-content;margin-top:2px;padding:0 6px;border:1px solid var(--edge);border-radius:2px;color:var(--muted);font-size:.8125rem;line-height:1.4}.verdict.is-real{border-color:var(--accent);color:var(--link)}
+.bin-item .verdict{display:block;margin-top:3px}.case-row .case-note{color:var(--link)}
 .filter-bar,.filters{display:grid;grid-template-columns:minmax(200px,2fr) repeat(auto-fit,minmax(150px,1fr));align-items:end;gap:10px}
 .filters{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:10px}.reset-filter{justify-self:start}
 .swipe{display:none}

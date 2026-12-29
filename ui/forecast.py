@@ -44,7 +44,7 @@ def render(loaded: LoadResult, analysis: Analysis) -> None:
     data = curves(st.session_state["data_key"], analysis)
     how_fast(data)
     next_moves(data)
-    st.header("Чего этот прогноз не знает")
+    st.header("Ограничения прогноза")
     st.markdown(CAVEATS)
     with reaction:
         st.header("Что можно успеть после первого сигнала")

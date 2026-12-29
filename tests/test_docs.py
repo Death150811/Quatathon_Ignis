@@ -16,7 +16,7 @@ from trace_lite.scoring import HIGH, MEDIUM, noisy_or, round_score
 sys.path.insert(0, str(ROOT / "scripts"))
 
 DOCUMENTS = ("README.md", "docs/methodology.md", "docs/data.md",
-             "docs/benchmark.md", "docs/replay.md")
+             "docs/benchmark.md", "docs/replay.md", "docs/learning.md")
 SCREENSHOTS = ROOT / "docs" / "img"
 
 
@@ -65,6 +65,23 @@ def test_readme_quotes_the_weak_spots():
     assert f"от трёх отправителей найден в {few}% случаев" in text
     assert f"получает ложную тревогу в {float(person):.0f}%" in text
     assert f"{benchmark()['operations']:,}".replace(",", " ") + " операций" in text
+
+
+def test_documents_quote_the_learning_check():
+    report = (ROOT / "docs" / "learning.md").read_text(encoding="utf-8")
+    usual, taught, careless = (row[1] for row in re.findall(
+        r"^\| [^|]+ \| (\d+,\d) \| (\d+,\d) \| (\d+,\d) \|$", report, re.M))
+    files, worse = re.search(r"из (\d+), больше в (\d+)\.", report).groups()
+    texts = {name: " ".join(read(name).split()).replace("**", "").replace('" "', "")
+             for name in ("README.md", "docs/methodology.md")}
+    method = json.loads(read("site/content.json"))["method"]["learning"]
+    texts["site"] = re.sub("<[^>]+>", "", method)
+    texts["PDF"] = " ".join(" ".join(pdf_pages()).split())
+    for name, text in texts.items():
+        assert re.search(rf"{taught} лишнего дела вместо {usual}", text), name
+        assert f"На {files} с" in text or f"на {files} с" in text, name
+    for name in ("docs/methodology.md", "site"):
+        assert careless in texts[name] and f"В {worse} файлах из {files} стало хуже" in texts[name]
 
 
 def test_method_page_quotes_the_benchmark_and_the_replay():

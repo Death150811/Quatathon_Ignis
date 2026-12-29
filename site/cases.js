@@ -4,7 +4,7 @@
 const REPLAY_AT_ONCE=2000 // на файлах побольше проигрывание запускается кнопкой, как в приложении
 const REPLAY_MOVES=15 // длинное дело считается до минуты и держит поток Python: тоже по кнопке
 const CASES_SHOWN=20
-let caseFilter={q:'',kind:'',shown:CASES_SHOWN},question='money',motions=[]
+let caseFilter={q:'',kind:'',order:'',shown:CASES_SHOWN},question='money',motions=[]
 
 const plural=(n,one,few,many)=>{
   n=Math.abs(Math.trunc(n))
@@ -57,32 +57,72 @@ function showStory(){
 }
 function stopMotions(){for(const motion of motions)motion.destroy();motions=[]}
 
+// --- Решения аналитика -----------------------------------------------------------------------
+// Решение хранится как статус дела в списке проверки, поэтому попадает и в его выгрузку.
+const verdictOf=n=>({[CONFIRMED]:true,[ORDINARY]:false})[review.get('дело'+n)?.status]
+const decisions=()=>new Map([...review.values()].filter(v=>v.kind==='дело').map(v=>[+v.id,verdictOf(v.id)]).filter(([,v])=>v!==undefined))
+const verdictMark=n=>{const v=verdictOf(n);return v===undefined?'':`<span class="verdict ${v?'is-real':''}">${v?'подтвердилось':'обычный перевод'}</span>`}
+function decide(n,confirmed){
+  const key='дело'+n,old=review.get(key)
+  if(verdictOf(n)===confirmed)old.status=statuses[0]
+  else{ // решённое последним стоит в списке последним: по этому порядку считаются совпадения
+    markForReview('дело',n);const row=review.get(key)
+    row.status=confirmed?CONFIRMED:ORDINARY;review.delete(key);review.set(key,row)
+  }
+}
+function verdictBox(c){
+  const done=decisions(),mine=done.get(c.number),h=TraceLearning.hint(d,c,done)
+  const [next,order]=TraceLearning.advice(d,done),[hits,total]=TraceLearning.agreement(d,done)
+  const choice=(value,label)=>`<button data-act="decide" data-id="${c.number}:${value}" aria-pressed="${mine===value}">${label}</button>`
+  return `<h3>Ваше решение</h3><div class="verdict-buttons">${choice(true,'Подтвердилось')}${choice(false,'Обычный перевод')}</div>
+    ${mine===undefined?`<p>${h.text?`${esc(h.text)} По вашим решениям ${h.chance>=.5?'скорее подтвердится':'скорее обычный перевод'}.`:'Отметьте итог проверки, и порядок остальных дел подстроится под ваши решения.'}</p>`
+      :`<p>${esc(next)}</p>${order.length?`<a class="button primary" href="#cases/${order[0]}">Открыть дело ${order[0]}</a>`:''}`}
+    ${total?`<p class="muted">Подсказка совпала с вашим решением: ${hits} из ${total}.</p>`:''}`
+}
+// Страница дела уже открыта: меняются только отметки, показ ленты не начинается заново.
+function showVerdict(c){
+  $('#verdict').innerHTML=verdictBox(c)
+  $('#case-review').innerHTML=reviewBtn('дело',c.number)
+  $('.bin-item.is-current .verdict')?.remove();$('.bin-item.is-current>span').insertAdjacentHTML('beforeend',verdictMark(c.number))
+}
+
 // --- Список дел ------------------------------------------------------------------------------
-function caseRow(c){
+function caseRow(c,note=''){
   const start=c.route||'Начать со счёта '+c.start_account
   return `<a class="case-row" href="#cases/${c.number}"><span class="case-scheme">${content.schemes[c.kind]}</span>
-    <span class="case-text"><b>${c.number}. ${esc(c.summary)}</b><small>${esc(c.title)}. ${esc(start)}</small></span>
+    <span class="case-text"><b>${c.number}. ${esc(c.summary)}</b><small>${esc(c.title)}. ${esc(start)}</small>${note?`<small class="case-note">${esc(note)}</small>`:''}${verdictMark(c.number)}</span>
     <span class="case-facts"><b>${money(c.amount)}</b><span>${operations(c.tids.length)}, ${shortDate(c.start)}</span></span>${badge(c.score)}</a>`
 }
-const caseQueue=()=>d.cases.length?`<div class="case-list">${d.cases.slice(0,7).map(caseRow).join('')}</div>`:empty('Дел нет','Операций высокого риска нет, отдельные дела не открыты.')
+// Разобранные дела уходят в конец, остальные стоят по вашим решениям.
+function caseOrder(){
+  const done=decisions(),left=TraceLearning.queue(d,done)
+  return [...left.map(([c,h])=>[c,h.text]),...d.cases.filter(c=>done.has(c.number)).map(c=>[c,''])]
+}
+const caseQueue=()=>d.cases.length?`<div class="case-list">${caseOrder().slice(0,7).map(([c,note])=>caseRow(c,note)).join('')}</div>`:empty('Дел нет','Операций высокого риска нет, отдельные дела не открыты.')
 function casesPage(number){
   if(number)return casePage(caseOf(c=>c.number===+number))
   const total=count(d.cases),links=d.cases.filter(c=>c.tids.length>1).length
   const kinds=unique(d.cases.map(c=>c.kind))
   page.innerHTML=`<section class="section-stats">${stat('Дел для проверки',fmt(d.cases.length),'Одна схема в каждом')}${stat('Денег в делах',money(total),'Пересылки не считаются дважды')}${stat('Схем из нескольких переводов',fmt(links),'Остальные из одного перевода')}</section>
     <section class="register"><div class="filter-bar"><label class="search-field"><span>Поиск</span><input type="search" id="q" placeholder="Номер счёта или операции" value="${esc(caseFilter.q)}"></label>
-    <label>Вид схемы<select id="kind">${option('','Все виды')}${kinds.map(k=>option(k,content.kinds[k])).join('')}</select></label></div><div id="grid"></div></section>`
+    <label>Вид схемы<select id="kind">${option('','Все виды')}${kinds.map(k=>option(k,content.kinds[k])).join('')}</select></label>
+    <label>Порядок<select id="order">${option('score','По оценке')}${option('mine','По вашим решениям')}</select></label></div><div id="grid"></div></section>`
   $('#kind').value=kinds.includes(caseFilter.kind)?caseFilter.kind:''
+  const orderNow=()=>caseFilter.order||(decisions().size?'mine':'score')
+  $('#order').value=orderNow()
   const show=()=>{
+    const mine=orderNow()==='mine',solved=decisions().size,sorted=mine?caseOrder():d.cases.map(c=>[c,''])
     const q=caseFilter.q.trim().toLowerCase()
-    const found=d.cases.filter(c=>(!caseFilter.kind||c.kind===caseFilter.kind)&&(!q||[...c.accounts,...c.tids].some(x=>x.toLowerCase().includes(q))))
-    $('#grid').innerHTML=`<div class="register-count"><span>Найдено дел <b>${found.length}</b></span><span>${money(count(found))}</span></div>
-      ${found.length?`<div class="case-list">${found.slice(0,caseFilter.shown).map(caseRow).join('')}</div>`:d.cases.length?empty('Ничего не найдено','Измените поиск или вид схемы.'):empty('Дел нет','Операций высокого риска в этом файле не найдено.')}
+    const found=sorted.filter(([c])=>(!caseFilter.kind||c.kind===caseFilter.kind)&&(!q||[...c.accounts,...c.tids].some(x=>x.toLowerCase().includes(q))))
+    $('#grid').innerHTML=`<div class="register-count"><span>Найдено дел <b>${found.length}</b></span><span>${money(count(found.map(([c])=>c)))}</span></div>
+      ${mine&&d.cases.length?`<p class="register-note">${solved?`Разобрано дел: ${solved} из ${d.cases.length}. Похожие на подтверждённые стоят выше, похожие на обычные ниже. Оценки не меняются.`:'Решений пока нет. Откройте дело и отметьте, подтвердилось ли подозрение: порядок начнёт подстраиваться.'}</p>`:''}
+      ${found.length?`<div class="case-list">${found.slice(0,caseFilter.shown).map(([c,note])=>caseRow(c,note)).join('')}</div>`:d.cases.length?empty('Ничего не найдено','Измените поиск или вид схемы.'):empty('Дел нет','Операций высокого риска в этом файле не найдено.')}
       ${found.length>caseFilter.shown?`<div class="pager"><small>${caseFilter.shown} из ${found.length}</small>${btn('moreCases','Показать ещё')}</div>`:''}`
   }
   renderRows=show
   $('#q').oninput=e=>{caseFilter={...caseFilter,q:e.target.value,shown:CASES_SHOWN};show()}
   $('#kind').onchange=e=>{caseFilter={...caseFilter,kind:e.target.value,shown:CASES_SHOWN};show()}
+  $('#order').onchange=e=>{caseFilter={...caseFilter,order:e.target.value,shown:CASES_SHOWN};show()}
   show()
 }
 
@@ -92,7 +132,7 @@ function casePage(c){
   const step=(other,label,way)=>other?`<a class="button" href="#cases/${other.number}" title="${label}" aria-label="${label}">${icon(way)}</a>`:''
   page.innerHTML=`<div class="desk">
   <aside class="bin" aria-label="Все дела"><div class="bin-head"><h3>Дела</h3><a class="text-link" href="#cases">Списком <span>${d.cases.length}</span></a></div>
-    ${d.cases.map(x=>`<a class="bin-item ${x===c?'is-current':''}" ${x===c?'aria-current="true"':''} href="#cases/${x.number}"><span><b>${x.number}. ${esc(x.title)}</b><small>${money(x.amount)}, ${shortDate(x.start)}</small></span>${badge(x.score)}</a>`).join('')}</aside>
+    ${d.cases.map(x=>`<a class="bin-item ${x===c?'is-current':''}" ${x===c?'aria-current="true"':''} href="#cases/${x.number}"><span><b>${x.number}. ${esc(x.title)}</b><small>${money(x.amount)}, ${shortDate(x.start)}</small>${verdictMark(x.number)}</span>${badge(x.score)}</a>`).join('')}</aside>
   <div class="desk-main">
     <div class="desk-head"><div><h2>${esc(c.summary)}</h2><p>Дело ${c.number}, ${esc(c.title[0].toLowerCase()+c.title.slice(1))}. ${time(c.start)}${c.span?', длилось '+c.span:''}. ${operations(c.tids.length)}, ${accountsWord(c.accounts.length)}.</p></div>
       <div class="row"><a class="button bin-nav" href="#cases" aria-label="Все дела">${icon('cases')}</a>${step(d.cases[c.number-2],'Предыдущее дело','prev')}${step(d.cases[c.number],'Следующее дело','next')}</div></div>
@@ -103,7 +143,8 @@ function casePage(c){
     <section class="register">${detailHead(`Операции дела, ${c.tids.length}`)}${table(c.tids.slice(0,200).map(k=>byId.get(k)),csvCols)}${c.tids.length>200?`<p class="register-note">Показаны первые 200 операций из ${fmt(c.tids.length)}.</p>`:''}</section>
   </div>
   <aside class="inspector" aria-label="Свойства дела">
-    <section class="s-${level(c.score)}"><div class="score-line"><strong>${c.score}</strong><p><b>${levels[level(c.score)]} риск</b><br>оценка дела из 100</p></div><div class="meter"><i style="width:${c.score}%"></i></div>${reviewBtn('дело',c.number)}</section>
+    <section class="s-${level(c.score)}"><div class="score-line"><strong>${c.score}</strong><p><b>${levels[level(c.score)]} риск</b><br>оценка дела из 100</p></div><div class="meter"><i style="width:${c.score}%"></i></div><div id="case-review">${reviewBtn('дело',c.number)}</div></section>
+    <section id="verdict">${verdictBox(c)}</section>
     <section><h3>Почему обратить внимание</h3>${list(c.why)}</section>
     <section><h3>Что проверить</h3><p>${esc(c.check)}</p><div class="row">${btn('account','Счёт '+esc(c.start_account),c.start_account)}${btn('showGraph','На графе',c.start_account)}</div></section>
     <section><h3>Возможное обычное объяснение</h3><p>${esc(c.innocent[0].toUpperCase()+c.innocent.slice(1))}.</p></section>

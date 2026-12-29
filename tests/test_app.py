@@ -17,8 +17,8 @@ from trace_lite.reporting import account_csv, account_pdf
 from trace_lite.summary import by_city, file_facts
 
 from ui import data as data_page
-from ui.common import (PAGES, accept_upload, age, brief, file_notes, find, fit, load_source,
-                       picked_row, plain, run_analysis)
+from ui.common import (CONFIRMED, PAGES, accept_upload, age, brief, file_notes, find, fit,
+                       load_source, picked_row, plain, run_analysis)
 from ui.export import table_csv
 from ui.widgets import SHAPES
 
@@ -283,6 +283,27 @@ def test_marks_keep_status_and_comment():
     assert app.text_input(key="note_T000803").value == "позвонить клиенту"
     app.button(key="drop_T000803").click().run()
     assert not app.session_state["review"]
+
+
+def test_decisions_reorder_cases_and_teach_the_helper():
+    app = open_app()
+    open_page(app, "Дела")
+    app.button(key="decide_1_True").click().run()
+    assert app.session_state["review"]["Дело 1: Раздробили и собрали"]["статус"] == CONFIRMED
+    app.button(key="next_case").click().run()
+    assert app.session_state["selected_case"] == 4 and not app.exception
+    app.button(key="decide_4_False").click().run()
+    app.button(key="decide_4_False").click().run()  # повторное нажатие снимает решение
+    assert "на проверке" in app.session_state["review"][
+        "Дело 4: Цепочка посредников"]["статус"]
+    app.button(key="decide_4_True").click().run()
+    app.session_state["asked"] = "Какое дело открыть дальше?"
+    open_page(app, "Помощник")
+    assert "Похоже на дело 4, где подозрение подтвердилось" in texts(app)
+    open_page(app, "Обзор")
+    assert "Похоже на дело 4" in html_of(app)
+    open_page(app, "Экспорт")
+    assert app.selectbox(key="status_Дело 4: Цепочка посредников").value == CONFIRMED
 
 
 def test_marks_are_kept_for_every_file(monkeypatch):

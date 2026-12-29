@@ -75,7 +75,8 @@ def test_site_gives_the_same_answers(real, tmp_path):
     script = tmp_path / "ask.cjs"
     script.write_text(
         "const fs=require('fs'),[,,site,list]=process.argv,read=n=>JSON.parse(fs.readFileSync("
-        "site+'/'+n,'utf8'));require(site+'/command.js');const {prepare,reply}=TraceCommand,"
+        "site+'/'+n,'utf8'));require(site+'/learning.js');require(site+'/command.js');"
+        "const {prepare,reply}=TraceCommand,"
         "file=prepare(read('demo.json'),read('content.json'));"
         "console.log(JSON.stringify(JSON.parse(list).map(q=>reply(file,q))))", encoding="utf-8")
     found = subprocess.run(["node", script, SITE, json.dumps(QUESTIONS)], capture_output=True,
