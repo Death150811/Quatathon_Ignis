@@ -162,7 +162,7 @@ def test_pdf_numbers_match_the_analysis(real):
         hits = fired(real, rule.id)
         assert f"{len(hits)} / {(score[hits] >= HIGH).sum()}" in text, rule.title
     assert f"Оценку {HIGH} и выше получила {(score >= HIGH).sum()} операция" in text
-    assert f"всего дел: {len(cases)}" in text and cases[0].summary in text
+    assert f"всего дел: {len(cases)}" in text and cases[0].summary.replace("₸", "тенге") in text
     for value in (f"{numbers['recall']}%", f"{numbers['alarms'].replace('.', ',')}%",
                   f"{numbers['precision']}%"):
         assert value in text
