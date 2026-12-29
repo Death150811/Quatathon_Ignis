@@ -1,0 +1,83 @@
+/* Лента денег. Цвета — палитра Salt (ui/palette.css), светлый набор. Тёмный экран сайта подменяет их
+ * своими значениями --tape-…: такие переменные проходят и внутрь Shadow DOM. */
+.tape { --panel: var(--tape-panel, #ffffff); --raised: var(--tape-raised, #f5f7f8); --line: var(--tape-line, #d3d5d8);
+  --edge: var(--tape-edge, #91959a); --text: var(--tape-text, #292e33); --muted: var(--tape-muted, #5f646a);
+  --back: var(--tape-back, #ffffff); --accent: var(--tape-accent, #005ea6); --link: var(--tape-link, #005ea6);
+  --high: var(--tape-high, #ba1729); --mid: var(--tape-mid, #c75300); --alarm: var(--tape-alarm, #ba1729);
+  overflow: hidden; border: 1px solid var(--line); border-radius: 2px; background: var(--back); color: var(--text);
+  font-family: var(--st-font, "Source Sans 3", sans-serif); font-variant-numeric: tabular-nums; }
+.tape:fullscreen { border: 0; overflow-y: auto; }
+.source { --role: var(--tape-source, #1b7f9e); } .middle { --role: var(--tape-middle, #005ea6); }
+.hub { --role: var(--tape-hub, #85438f); } .sink { --role: var(--tape-sink, #006b48); }
+.other { --role: var(--tape-other, #72777d); }
+.tape svg { display: block; width: 100%; }
+
+.monitor { position: relative; background: var(--back); }
+.hud { position: absolute; inset: 10px 14px auto; display: flex; justify-content: space-between;
+  align-items: baseline; gap: 12px; pointer-events: none; }
+.clock { color: var(--text); font-size: 16px; font-weight: 600; white-space: pre; }
+.step { color: var(--muted); font-size: 14px; }
+.route { fill: none; stroke: var(--edge); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.flow { fill: none; stroke: var(--role); stroke-opacity: .7; }
+.flow.now { stroke-opacity: 1; }
+.arrow { fill: var(--role); }
+.rim { fill: var(--raised); stroke: var(--edge); stroke-width: 2; }
+.node.full .rim { stroke: var(--role); }
+.level { fill: var(--role); }
+.node text { text-anchor: middle; paint-order: stroke; stroke: var(--back); stroke-width: 4px; stroke-linejoin: round; }
+.held-sum { font-size: 13px; fill: var(--muted); }
+.coin { pointer-events: none; }
+.coin circle { fill: var(--text); } .coin .glow { fill-opacity: .15; }
+.coin text { font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--back); stroke-width: 4px; }
+
+.caption { margin: 0; padding: 7px 14px; min-height: 36px; box-sizing: border-box; background: var(--raised);
+  border-block: 1px solid var(--line); font-size: 15px; line-height: 1.45; }
+.bar { display: flex; align-items: center; gap: 4px; padding: 4px 10px; background: var(--raised); }
+.bar button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent;
+  border-radius: 2px; background: none; color: var(--text); cursor: pointer; transition: background-color 130ms; }
+.bar button[hidden] { display: none; }
+.bar button:hover { border-color: var(--edge); }
+.bar .play { width: 44px; background: #005ea6; color: #fff; }
+.bar .play:hover { border-color: #00457e; background: #00457e; }
+.bar svg { width: 17px; height: 17px; fill: currentColor; }
+button:focus-visible, input:focus-visible, .link:focus-visible, .lanes:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px; }
+.lanes:focus-visible { outline-offset: -2px; }
+input[type="range"] { flex: 1; min-width: 80px; height: 32px; margin: 0 8px; background: none; appearance: none;
+  cursor: pointer; border-radius: 2px; }
+input::-webkit-slider-runnable-track { height: 3px;
+  background: linear-gradient(to right, var(--accent) var(--done, 100%), var(--edge) var(--done, 100%)); }
+input::-moz-range-track { height: 3px; background: var(--edge); }
+input::-moz-range-progress { height: 3px; background: var(--accent); }
+input::-webkit-slider-thumb { appearance: none; width: 10px; height: 18px; margin-top: -8px;
+  border-radius: 1px; background: var(--accent); border: 0; }
+input::-moz-range-thumb { width: 10px; height: 18px; border-radius: 1px; background: var(--accent); border: 0; }
+
+.lanes { cursor: ew-resize; touch-action: pan-x pan-y; }
+.ruler { fill: var(--raised); }
+.back { fill: var(--back); }
+.lane { fill: var(--panel); stroke: var(--line); }
+.head-box { fill: var(--raised); stroke: var(--line); }
+.swatch, .stop { fill: var(--role); stop-color: var(--role); }
+.held { fill: var(--role); fill-opacity: .3; stroke: var(--role); stroke-opacity: .6; }
+.moved { fill: none; stroke-opacity: .8; }
+.moved.now, .moved:hover { stroke-opacity: 1; }
+text { font-size: 14px; fill: var(--text); }
+.id { font-weight: 600; }
+.role { font-size: 13px; fill: var(--muted); font-weight: 400; }
+.link { cursor: pointer; outline-offset: -2px; }
+.link:hover .id { fill: var(--link); text-decoration: underline; }
+.sum { font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.wait { font-size: 13px; text-anchor: middle; }
+.rest text { font-weight: 600; }
+.rest .role { font-weight: 400; }
+.axis line { stroke: var(--edge); }
+.axis text { font-size: 13px; fill: var(--muted); }
+.dot { stroke: var(--panel); stroke-width: 1.5; }
+.dot.низкий { fill: var(--edge); } .dot.средний { fill: var(--mid); } .dot.высокий { fill: var(--high); }
+.head line { stroke: var(--accent); stroke-width: 1.5; } .head path { fill: var(--accent); }
+.alarm { transition: opacity 250ms; }
+.alarm line { stroke: var(--alarm); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.alarm path { fill: var(--alarm); }
+.alarm text { fill: var(--alarm); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .bar button, .alarm { transition: none; } }

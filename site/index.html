@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>TRACE Lite · Анализ транзакций</title>
+<link rel="icon" href="logo.svg">
+<link rel="preload" href="SourceSans3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="palette.css?v=strict-1">
+<link rel="stylesheet" href="site.css?v=strict-1">
+<script defer src="jspdf.umd.min.js?v=strict-1"></script>
+<script defer src="pdf-font.js?v=strict-1"></script>
+<script defer src="graph-core.js?v=strict-1"></script>
+<script defer src="pdf-report.js?v=strict-1"></script>
+<script defer src="icons.js?v=strict-1"></script>
+<script defer src="command.js?v=strict-1"></script>
+<script defer src="engine.js?v=strict-1"></script>
+<script defer src="cases.js?v=strict-1"></script>
+<script defer src="data.js?v=strict-1"></script>
+<script defer src="crypto.js?v=strict-1"></script>
+<script defer src="forecast.js?v=strict-1"></script>
+<script defer src="helper.js?v=strict-1"></script>
+<script defer src="method.js?v=strict-1"></script>
+<script defer src="app.js?v=strict-1"></script>
+</head>
+<body>
+<header class="top dark">
+<a class="brand" href="#overview"><img width="30" height="30" alt="" src="logo.svg?v=strict-1">TRACE Lite</a>
+<div id="source"></div>
+<div class="finder" role="search"><form id="ask-form"><input id="ask-field" type="search" autocomplete="off" aria-label="Спросить помощника" placeholder="Спросите: куда ушли деньги с ACC0207?"><kbd>Ctrl K</kbd><button class="go" hidden>Найти</button></form><div class="hints" id="hints" hidden></div></div>
+<div class="tools"><button class="round" id="theme"></button><button class="primary" id="upload"></button></div>
+</header>
+<nav class="rail" aria-label="Разделы"></nav>
+<main>
+<div class="page-head"><div><h1></h1><p class="page-description"></p></div><div class="row" id="page-tools"></div></div>
+<div id="page" aria-live="polite">Загружаем демоданные…</div>
+</main>
+<footer class="status"></footer>
+<dialog id="modal"></dialog>
+<div id="tip" hidden></div>
+<noscript>Включите JavaScript для работы с транзакциями.</noscript>
+</body></html>

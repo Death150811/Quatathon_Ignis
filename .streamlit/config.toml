@@ -1,0 +1,67 @@
+[server]
+address = "localhost" # приложение видно только на этом компьютере, не всей сети
+showEmailPrompt = false # первый запуск не ждёт ввод почты в терминале
+maxUploadSize = 50
+enableStaticServing = true # шрифт лежит в папке static, интернет не нужен
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+# Цвета — палитра Salt (J.P. Morgan), те же, что в ui/palette.css и на сайте. Один синий для
+# действий, красный и оранжевый — только для риска. Пары цветов проверены на контраст.
+[theme]
+base = "light"
+primaryColor = "#005ea6"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f7f8"
+textColor = "#292e33"
+linkColor = "#005ea6"
+borderColor = "#d3d5d8"
+font = "SourceSans3, sans-serif"
+baseFontSize = 15
+headingFontSizes = ["1.4rem", "1.2rem", "1.1rem", "1rem", "1rem", "1rem"]
+headingFontWeights = [600, 600, 600, 600, 600, 600]
+metricValueFontSize = "1.6rem"
+metricValueFontWeight = 600
+baseRadius = "2px"
+buttonRadius = "2px"
+showWidgetBorder = true
+dataframeBorderColor = "#d3d5d8"
+dataframeHeaderBackgroundColor = "#f5f7f8"
+dataframeHeaderTextColor = "#5f646a"
+redColor = "#ba1729"
+redTextColor = "#ba1729"
+redBackgroundColor = "#ffecea"
+orangeColor = "#c75300"
+orangeTextColor = "#9e4200"
+orangeBackgroundColor = "#ffecd9"
+yellowColor = "#c75300"
+yellowTextColor = "#813600"
+yellowBackgroundColor = "#ffecd9"
+blueColor = "#005ea6"
+blueTextColor = "#00457e"
+blueBackgroundColor = "#eaf6ff"
+greenColor = "#006b48"
+greenTextColor = "#005637"
+greenBackgroundColor = "#eaf5f2"
+grayColor = "#91959a"
+grayTextColor = "#5f646a"
+chartCategoricalColors = ["#91959a", "#ba1729", "#c75300", "#005ea6", "#006b48"]
+
+[theme.sidebar]
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f7f8"
+textColor = "#292e33"
+primaryColor = "#005ea6"
+linkColor = "#005ea6"
+borderColor = "#d3d5d8"
+grayTextColor = "#5f646a"
+
+[[theme.fontFaces]]
+family = "SourceSans3"  # имя без пробела и цифры отдельно: Streamlit не ставит кавычки
+url = "app/static/SourceSans3.woff2"
+style = "normal"
+weight = "200 900"

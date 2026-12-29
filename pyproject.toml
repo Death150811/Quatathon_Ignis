@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 100
+exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 20

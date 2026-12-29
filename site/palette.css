@@ -1,0 +1,21 @@
+/* Палитра Salt — открытой дизайн-системы J.P. Morgan: значения взяты из пакета @salt-ds/theme 1.50.0
+ * без изменений. Apache License 2.0 (licenses/apache-2.0.txt). Одна палитра в приложении и на сайте.
+ * Имена цветов — как в Salt; роли (что чем красить) заданы в стилях сайта и в .streamlit/config.toml. */
+:root {
+    --white:#ffffff; --marble:#f5f7f8; --titanium:#e2e4e5;
+    --jet:#101820; --granite:#1a2229; --leather:#26292b;
+    --gray-100:#e6e9eb; --gray-200:#d3d5d8; --gray-300:#b1b5b9; --gray-400:#91959a; --gray-500:#72777d;
+    --gray-600:#5f646a; --gray-700:#4c5157; --gray-800:#3a3f44; --gray-900:#292e33;
+    --blue-100:#eaf6ff; --blue-200:#c7deff; --blue-300:#9abdf5; --blue-400:#669ce8; --blue-500:#0078cf;
+    --blue-600:#005ea6; --blue-700:#00457e; --blue-800:#002d59; --blue-900:#001736;
+    --teal-100:#dbf5f7; --teal-200:#afe0ed; --teal-300:#83c0d6; --teal-400:#4ca1c2; --teal-500:#1b7f9e;
+    --teal-600:#12647e; --teal-700:#094a60; --teal-800:#033142; --teal-900:#002538;
+    --green-100:#eaf5f2; --green-200:#b8e5d1; --green-300:#89ccad; --green-400:#53b087; --green-500:#00875d;
+    --green-600:#006b48; --green-700:#005637; --green-800:#003f25; --green-900:#002915;
+    --orange-100:#ffecd9; --orange-200:#ffc6a1; --orange-300:#f7a06a; --orange-400:#eb7b39; --orange-500:#c75300;
+    --orange-600:#9e4200; --orange-700:#813600; --orange-800:#612900; --orange-900:#422000;
+    --red-100:#ffecea; --red-200:#ffc1ba; --red-300:#ff938a; --red-400:#ff5d57; --red-500:#e52135;
+    --red-600:#ba1729; --red-700:#910d1e; --red-800:#690413; --red-900:#450002;
+    --purple-100:#f6f0fa; --purple-200:#f0d6f5; --purple-300:#daafe0; --purple-400:#c388cc; --purple-500:#a25bad;
+    --purple-600:#85438f; --purple-700:#682d71; --purple-800:#491552; --purple-900:#33003b;
+}
