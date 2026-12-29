@@ -67,7 +67,7 @@ def successors(
     later = [
         u
         for u in ctx.outgoing(t.receiver, t.time, t.time + max(window, YOUNG_WINDOW))
-        # Оплата в торговой точке — это покупка, а не пересылка денег.
+        # Оплату в торговой точке пересылкой не считаем.
         if u.time > t.time and u.receiver != u.sender and u.receiver not in merchants
         and (u.time - t.time <= window or 0 <= u.age < YOUNG_DAYS)
     ]
@@ -98,7 +98,7 @@ class ChainIndex:
 
 
 def build_chains(ctx: Context, merchants: set[str], batch=()) -> ChainIndex:
-    """batch — массовые выплаты: зарплата или стипендия не начинает цепочку."""
+    """batch: массовые выплаты, зарплата или стипендия не начинает цепочку."""
     nxt = {t.i: [] if t.i in batch else successors(ctx, t, merchants) for t in ctx.tx}
     gathered = _gathered(ctx, merchants, batch, nxt)
     for i, parts in gathered.items():
@@ -113,7 +113,7 @@ def _gathered(ctx: Context, merchants: set[str], batch, nxt: dict[int, list[Tx]]
               ) -> dict[int, list[Tx]]:
     """Сумму прислали частями один отправитель или двое-трое, и она ушла одним переводом.
 
-    Четверо и больше — это уже правило «сбор от многих».
+    Четверо и больше попадают в правило «сбор от многих».
     """
     continued = {u.i for onward in nxt.values() for u in onward}
     found = {}
@@ -150,14 +150,14 @@ def find_slow_chains(ctx: Context, merchants: set[str], fast: ChainIndex) -> lis
             u for u in ctx.outgoing(t.receiver, t.time, t.time + SLOW_WINDOW)
             if u.time > t.time and u.receiver not in (u.sender, t.sender)
             and u.receiver not in merchants and low * t.amount <= u.amount <= high * t.amount]
-    # Замкнутый путь — это уже признак «круговой перевод», второй раз его не считаем.
+    # Замкнутый путь уже посчитан как «круговой перевод», второй раз не берём.
     return [c for c in _index(ctx, nxt).chains
             if c.hops >= 3 and len(set(c.accounts)) == len(c.accounts)
             and any(fast.length[t.i] < 3 for t in c.txs)]
 
 
 def _index(ctx: Context, nxt: dict[int, list[Tx]]) -> ChainIndex:
-    """Самая длинная цепочка через каждый перевод; nxt — какие переводы его продолжают."""
+    """Самая длинная цепочка через каждый перевод; nxt: какие переводы его продолжают."""
     prev: dict[int, list[Tx]] = {t.i: [] for t in ctx.tx}
     for t in ctx.tx:
         for u in nxt[t.i]:
@@ -214,7 +214,7 @@ def _index(ctx: Context, nxt: dict[int, list[Tx]]) -> ChainIndex:
 
 
 def find_cycles(ctx: Context, merchants: set[str]) -> list[Chain]:
-    """Деньги вернулись отправителю минимум через двух посредников (A→B→C→A)."""
+    """Деньги вернулись отправителю минимум через двух посредников (A > B > C > A)."""
     large = CYCLE_SLOW_FACTOR * ctx.p50
     follow = {
         t.i: [u for u in successors(ctx, t, merchants, CYCLE_WINDOW)

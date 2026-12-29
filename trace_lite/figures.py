@@ -1,8 +1,8 @@
 """Графики Plotly в светлой теме приложения.
 
-Цвета — палитра Salt (ui/palette.css). Цвет риска — это статусная палитра (серый /
-оранжевый / красный), и он всегда продублирован подписью или легендой. Обычные величины —
-один цвет.
+Цвета из палитры Salt (ui/palette.css). Для риска три цвета (серый /
+оранжевый / красный), рядом всегда есть подпись или легенда. Обычные величины
+всегда синие.
 """
 
 from __future__ import annotations
@@ -86,8 +86,8 @@ def bars(labels, values, texts=None, colors=None, height=280) -> go.Figure:
 def amount_histogram(amounts) -> go.Figure:
     edges = [0, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000,
              1_000_000, float("inf")]
-    labels = ["до 2 тыс", "2–5", "5–10", "10–20", "20–50", "50–100", "100–200", "200–500",
-              "0,5–1 млн", "от 1 млн"]
+    labels = ["до 2 тыс", "2-5", "5-10", "10-20", "20-50", "50-100", "100-200", "200-500",
+              "0,5-1 млн", "от 1 млн"]
     counts = [int(((amounts >= a) & (amounts < b)).sum()) for a, b in zip(edges, edges[1:])]
     figure = go.Figure()
     figure.add_bar(x=labels, y=counts, marker=dict(color=BASE, cornerradius=4),
@@ -108,9 +108,9 @@ def short_money(value: float) -> str:
 def network_figure(graph: nx.DiGraph, positions: dict, focus: str | None = None,
                    highlight: dict[tuple[str, str], float] | None = None, dim: bool = False,
                    height: int = 560) -> go.Figure:
-    """Граф переводов: цвет точки — риск, форма — роль, стрелка — направление денег.
+    """Граф переводов. Цвет точки показывает риск, форма роль, стрелка направление денег.
 
-    highlight — переводы маршрута и их суммы; с dim всё остальное бледнеет.
+    highlight: переводы маршрута и их суммы; с dim всё остальное бледнеет.
     """
     figure = go.Figure()
     marked = highlight or {}
@@ -157,7 +157,7 @@ def _edges(figure: go.Figure, graph: nx.DiGraph, positions: dict, marked: dict,
         x.append((x0 + x1) / 2)
         y.append((y0 + y1) / 2)
         text.append(
-            f"<b>{u} → {v}</b><br>{money(data['amount'])}, переводов: {data['count']}"
+            f"<b>{u} &gt; {v}</b><br>{money(data['amount'])}, переводов: {data['count']}"
             f"<br>наибольший риск: {data['score']}<br>{data['first']:%d.%m %H:%M}"
         )
         # Суммы прямо на стрелках, пока граф небольшой: видно без наведения мышью.
@@ -183,7 +183,7 @@ def _nodes(figure: go.Figure, graph: nx.DiGraph, positions: dict, focus: str | N
     def label(node: str, data: dict) -> str:
         hidden = node in faded or (crowded and node != focus and data.get("score", 0) < 70)
         # Длинный номер (например, IBAN): начало и конец, иначе на телефоне он обрезан.
-        return "" if hidden else node if len(node) <= 13 else f"{node[:4]}…{node[-4:]}"
+        return "" if hidden else node if len(node) <= 13 else f"{node[:4]}..{node[-4:]}"
 
     sizes = [12 if n in faded else 16 + 20 * sqrt(d.get("volume", 0) / top_volume)
              for n, d in zip(nodes, info)]
@@ -228,19 +228,19 @@ def _legend(figure: go.Figure, info: list[dict]) -> None:
                                marker=dict(size=11, symbol=symbol, color=MUTED))
 
 
-WALLET = "#85438f"  # кошельки — отдельный цвет, не статусный
+WALLET = "#85438f"  # у кошельков свой цвет, с риском он не связан
 MAX_WALLETS = 24
 
 
 def crypto_figure(links: list, transfers, levels: dict[str, str]) -> go.Figure:
-    """Счета слева, их кошельки в середине, дальше — куда крипта ушла по кошелькам.
+    """Счета слева, их кошельки в середине, правее видно, куда крипта ушла по кошелькам.
 
-    Пунктир — связь «счёт — кошелёк» (догадка по времени и сумме), сплошная стрелка —
-    перевод крипты из файла.
+    Пунктир это связь счёта с кошельком (догадка по времени и сумме), сплошная
+    стрелка показывает перевод крипты из файла.
     """
     linked = list(dict.fromkeys(x.wallet for x in links))
     totals = transfers.groupby(["wallet_from", "wallet_to"])["amount_kzt"].sum()
-    # Столбец кошелька — длина пути крипты до него: продавец левее покупателя.
+    # Столбец кошелька равен длине пути крипты до него: продавец левее покупателя.
     column = dict.fromkeys(linked, 1)
     for _ in range(len(linked)):
         for source, target in totals.index:
@@ -283,7 +283,7 @@ def crypto_figure(links: list, transfers, levels: dict[str, str]) -> go.Figure:
 
     place(0, accounts)
     for depth in sorted(columns)[1:]:
-        # Кошелёк встаёт напротив того, кто ему переводил, а без такого — напротив счёта.
+        # Кошелёк встаёт напротив того, кто ему переводил, а если такого нет, напротив счёта.
         place(depth, sorted(columns[depth], reverse=True, key=lambda w: mean_height(
             [a for a, b in edges if b == w and column.get(a, 9) < depth]
             or [x.account for x in links if x.wallet == w])))
@@ -301,7 +301,7 @@ def crypto_figure(links: list, transfers, levels: dict[str, str]) -> go.Figure:
                            line=dict(color=MUTED, width=1 + len(link.matches), dash="dash",
                                      shape="spline"),
                            hoverinfo="text",
-                           hovertext=f"{link.account} — {link.wallet}<br>{link.side}<br>"
+                           hovertext=f"{link.account}, кошелёк {link.wallet}<br>{link.side}<br>"
                                      f"совпадений: {len(link.matches)}, надёжность: "
                                      f"{link.confidence}")
     arrows = []
@@ -315,7 +315,7 @@ def crypto_figure(links: list, transfers, levels: dict[str, str]) -> go.Figure:
                            bgcolor=SURFACE))
     figure.add_scatter(
         x=[position[a][0] for a in accounts], y=[position[a][1] for a in accounts],
-        mode="markers+text", name="банковский счёт (цвет — риск)", text=accounts,
+        mode="markers+text", name="банковский счёт (цвет: риск)", text=accounts,
         textposition="bottom center", hoverinfo="text", hovertext=accounts,
         marker=dict(size=20, color=[RISK_COLORS[levels.get(a, "низкий")] for a in accounts]))
     figure.add_scatter(

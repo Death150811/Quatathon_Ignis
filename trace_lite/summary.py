@@ -44,8 +44,8 @@ def by_hour(analysis: Analysis) -> pd.DataFrame:
     return hours.reindex(range(24), fill_value=0).rename_axis("name").reset_index()
 
 
-AGES = ((0, YOUNG_DAYS, f"до {YOUNG_DAYS} дней"), (YOUNG_DAYS, 180, "1–6 месяцев"),
-        (180, 365, "6–12 месяцев"), (365, 10**9, "больше года"))
+AGES = ((0, YOUNG_DAYS, f"до {YOUNG_DAYS} дней"), (YOUNG_DAYS, 180, "1-6 месяцев"),
+        (180, 365, "6-12 месяцев"), (365, 10**9, "больше года"))
 
 
 def by_age(analysis: Analysis) -> pd.DataFrame:

@@ -177,7 +177,7 @@ def test_markup_in_names_is_neutralised_and_report_is_built():
 
 
 def test_excel_unicode_text_is_read():
-    """«Текст Юникод» из Excel — это UTF-16 с табуляцией."""
+    """«Текст Юникод» из Excel сохраняется в UTF-16 с табуляцией."""
     plain = ("transaction_id,timestamp,sender_account,receiver_account,amount\n"
              "T1,2026-11-01 10:00,Счёт1,Счёт2,1500\n")
     excel = plain.replace(",", "\t").replace("\n", "\r\n").encode("utf-16")

@@ -112,7 +112,7 @@ def minutes(delta: timedelta) -> int:
 
 
 def pause(gap: int) -> str:
-    """Пауза словами: минуты, а с двух часов — часы и минуты."""
+    """Пауза словами: минуты, а с двух часов часы и минуты."""
     if gap < 120:
         return f"{gap} мин"
     hours, rest = divmod(gap, 60)
@@ -120,7 +120,7 @@ def pause(gap: int) -> str:
 
 
 def minutes_text(minutes: float) -> str:
-    """«26 мин», «1,9 ч», «3 дня» — как на сайте."""
+    """«26 мин», «1,9 ч», «3 дня», как на сайте."""
     if minutes < 90:
         return f"{minutes:.0f} мин"
     if minutes < 2880:

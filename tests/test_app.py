@@ -154,9 +154,9 @@ def without_columns(*names):
 def test_small_helpers():
     assert age(1) == "1 день" and age(1121) == "1121 день (3 года)"
     assert age(float("nan")) == age(-1) == "не указан"
-    assert brief("ACC0137") == "ACC0137" and brief("KZ00TEST000000000137") == "KZ00T…00137"
+    assert brief("ACC0137") == "ACC0137" and brief("KZ00TEST000000000137") == "KZ00T..00137"
     assert fit("короткая причина", 40) == "короткая причина"
-    assert fit("цепочка: KZ00TEST000000000137 → ACC0002", 26) == "цепочка: KZ00T…00137…"
+    assert fit("цепочка: KZ00TEST000000000137 > ACC0002", 26) == "цепочка: KZ00T..00137..."
     for cells, row in (([], None), ([(3, "Счёт")], 3)):
         assert picked_row(SimpleNamespace(selection=SimpleNamespace(cells=cells))) == row
 
@@ -261,7 +261,7 @@ def test_long_chains_come_first_on_the_graph(real):
     open_page(app, "Граф")
     options = app.selectbox(key="route").options
     longest = max(real.chains, key=lambda c: c.hops)
-    assert options[0].startswith("Цепочка") and options[0].count("→") == longest.hops
+    assert options[0].startswith("Цепочка") and options[0].count(" > ") == longest.hops
 
 
 def test_every_kind_of_case_has_a_drawing():

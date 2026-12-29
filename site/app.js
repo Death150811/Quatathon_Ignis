@@ -55,7 +55,7 @@ setTheme(themeName.get()==='dark')
 function upload(){
   popup('Загрузить CSV',`<p>Файл обрабатывается в этой вкладке и остаётся на устройстве. При смене файла список проверки сбросится.</p>
     <label id="drop"><span>Перетащите CSV сюда или</span><span class="button primary">Выберите файл</span><input id="file" type="file" accept=".csv,text/csv"></label>
-    <p class="muted wrap">Обязательные колонки — transaction_id, timestamp, sender_account, receiver_account, amount. Дополнительно можно указать channel, city и sender_account_age_days.</p>
+    <p class="muted wrap">Обязательные колонки: transaction_id, timestamp, sender_account, receiver_account, amount. Дополнительно можно указать channel, city и sender_account_age_days.</p>
     <div class="row"><a class="button" href="transactions.csv" download>Скачать пример CSV</a>${btn('demo','Открыть демо-файл')}${btn('labelled','Пример с разметкой')}</div>
     <p class="muted">Если есть колонка разметки is_suspicious, is_fraud или label, сайт посчитает точность и полноту. Пример с разметкой выдуман командой.</p>`)
   $('#file').onchange=e=>analyze(e.target.files[0])
@@ -103,7 +103,7 @@ function start(data,name,example){
   focus=acc[0].account;arrived=null;review.clear();graphMode=routeIndex=groupIndex=graphStep=0;hops=1;graphZoom=1;initialRisk=''
   days=unique(tx.map(t=>t.timestamp.slice(0,10))).sort()
   $('#source').innerHTML=icon('file')+`<b title="${esc(name)}">${esc(name)}</b><span>${example?'файл организаторов':btn('demo','к демо-файлу','','link')}</span>`
-  $('.status').innerHTML=`<span class="local">${icon('lock',16)}Файл не покидает это устройство</span><span>${date(days[0])}${days.length>1?' – '+date(days.at(-1)):''}</span><span>${operations(tx.length)}, ${accountsWord(acc.length)}</span><span class="ethics">Высокая оценка — повод проверить, а не доказательство. Решение принимает человек.</span>`
+  $('.status').innerHTML=`<span class="local">${icon('lock',16)}Файл не покидает это устройство</span><span>${date(days[0])}${days.length>1?' - '+date(days.at(-1)):''}</span><span>${operations(tx.length)}, ${accountsWord(acc.length)}</span><span class="ethics">Высокая оценка ничего не доказывает. Решение принимает человек.</span>`
   asked='';$('#ask-field').value='';finder=TraceCommand.prepare(d,content)
   chartPicked='';go(...(current?['overview']:location.hash.slice(1).split('/')))
   if(example)setTimeout(prepareOffline,1500)
@@ -115,7 +115,7 @@ function prepareOffline(){
   for(const kind of ['case','alarm','advice','answers','rules','forecast','arrival'])demo[kind]??=fetchFile('demo/'+kind+'.json').catch(()=>{delete demo[kind]})
   for(const name of ['tape','story']){import('./motion/'+name+'.js').catch(()=>{});motionStyle(name).catch(()=>{})}
 }
-// Адрес раздела — #cases, адрес дела — #cases/3: кнопка «Назад» браузера возвращает к списку.
+// Адрес раздела #cases, адрес дела #cases/3: кнопка «Назад» браузера возвращает к списку.
 function go(p,item=''){
   if(!d)return
   modal.close();$('#tip').hidden=true;stopMotions()
@@ -185,14 +185,14 @@ function plot(){
   function show(e,index){
     const a=b[Math.max(0,Math.min(b.length-1,index))]
     tip.hidden=false;tip.style.left=Math.max(8,Math.min(innerWidth-235,e.clientX+12))+'px';tip.style.top=Math.max(8,e.clientY-118)+'px'
-    tip.innerHTML=`<b>${date(a.key)}${a.key===a.end?'':' — '+date(a.end)}</b><br>Переводов <b>${a.n}</b> · ${money(a.sum)}<br>Высокий риск <b>${a.high}</b> · ${money(a.highSum)}`
+    tip.innerHTML=`<b>${date(a.key)}${a.key===a.end?'':' - '+date(a.end)}</b><br>Переводов <b>${a.n}</b>, ${money(a.sum)}<br>Высокий риск <b>${a.high}</b>, ${money(a.highSum)}`
   }
   el.onpointermove=e=>show(e,Math.floor((e.clientX-el.getBoundingClientRect().left-left)/pitch))
   el.onpointerleave=()=>{tip.hidden=true}
   const picked=b.find(a=>a.key===chartPicked)
   let readout=$('#chart-readout')
   if(!readout){readout=document.createElement('div');readout.id='chart-readout';readout.setAttribute('aria-live','polite');el.after(readout)}
-  readout.innerHTML=picked?`<span>${date(picked.key)}${picked.key===picked.end?'':' — '+date(picked.end)}</span><b>${amount?money(picked.sum):operations(picked.n)}</b><span>Высокий риск · ${amount?money(picked.highSum):picked.high}</span>`:
+  readout.innerHTML=picked?`<span>${date(picked.key)}${picked.key===picked.end?'':' - '+date(picked.end)}</span><b>${amount?money(picked.sum):operations(picked.n)}</b><span>Высокий риск: ${amount?money(picked.highSum):picked.high}</span>`:
     `<span>${size>1?'Периоды по '+amountOf(size,'дню','дня','дней'):'Нажмите на столбец для деталей'}</span><b>${amount?money(count(tx)):operations(tx.length)}</b><span>За весь файл</span>`
 }
 window.addEventListener('resize',plot)
@@ -224,9 +224,9 @@ function overview(){
     </tbody></table></div></section>
     </div>
     <div>
-      <section class="panel urgent"><h2>Сколько есть времени</h2><div id="urgent">${waiting('Считаем, как быстро уходят деньги…')}</div></section>
+      <section class="panel urgent"><h2>Сколько есть времени</h2><div id="urgent">${waiting('Считаем, как быстро уходят деньги')}</div></section>
       <section class="panel"><h2>Уровни риска</h2><div class="levels" style="margin-top:12px" aria-hidden="true">${sizes.map((n,i)=>`<i style="flex:${n};--c:${colors[i]}"></i>`).reverse().join('')}</div>
-        <div class="level-list">${levels.map((name,i)=>btn('level',`${dot(colors[i])}<span>${name}, ${['0–39','40–69','70–100'][i]}</span><b>${fmt(sizes[i])}</b>`,i)).reverse().join('')}</div></section>
+        <div class="level-list">${levels.map((name,i)=>btn('level',`${dot(colors[i])}<span>${name}, ${['0-39','40-69','70-100'][i]}</span><b>${fmt(sizes[i])}</b>`,i)).reverse().join('')}</div></section>
       ${kinds.length?`<section class="panel"><h2>Виды схем</h2><div class="kind-list">${kinds.map(([kind,n])=>btn('kind',`<span>${esc(content.kinds[kind])}</span><b>${n}</b>`,kind)).join('')}</div></section>`:''}
       <section class="panel"><h2>Что стоит за оценкой</h2><p class="subheading">Признаки в операциях высокого риска</p>
     ${patterns.length?patterns.map(p=>`<div class="pattern"><div><span>${esc(p.title)}</span><b>${p.n}</b></div><div class="pattern-track"><i style="width:${p.n/patterns[0].n*100}%"></i></div></div>`).join(''):'<p class="muted">Нет сигналов высокого риска.</p>'}
@@ -257,11 +257,11 @@ function table(items,cols=txCols,sortable=false){
     if(k==='channel')return esc(channelName(t[k]))
     if(k==='city')return esc(cityName(t[k]))
     if(k==='reasons'&&cols===csvCols)return esc(t.reasons[0])+(t.reasons.length>1?` <small>и ещё ${t.reasons.length-1}</small>`:'')
-    if(k==='sender_account_age_days')return t[k]<0?'—':fmt(t[k])
-    return typeof t[k]==='number'?fmt(t[k]):esc(Array.isArray(t[k])?t[k].join('; '):t[k])||'—'
+    if(k==='sender_account_age_days')return t[k]<0?'нет данных':fmt(t[k])
+    return typeof t[k]==='number'?fmt(t[k]):esc(Array.isArray(t[k])?t[k].join('; '):t[k])||'нет данных'
   }
   const numeric=k=>['amount','tx_count','sent_sum','received_sum','sender_account_age_days'].includes(k)?'num':''
-  const title=(k,v)=>`${sortable?btn('sort',v+(k===order?(reverse?' ↓':' ↑'):''),k):v}${cols===csvCols&&csvNames[k]?`<code>${k.replaceAll('_','_<wbr>')}</code>`:''}`
+  const title=(k,v)=>`${sortable?btn('sort',v+(k===order?`<i class="sort-mark ${reverse?'':'is-up'}"></i>`:''),k):v}${cols===csvCols&&csvNames[k]?`<code>${k.replaceAll('_','_<wbr>')}</code>`:''}`
   return `<div class="scroll ${cols===csvCols?'csv-table':''}"><table><thead><tr>${Object.entries(cols).map(([k,v])=>`<th class="${numeric(k)}">${title(k,v)}</th>`).join('')}</tr></thead>
     <tbody>${items.map(t=>`<tr data-act="${action}" data-id="${esc(isAcc?t.account:t.transaction_id)}">${Object.keys(cols).map(k=>k==='reasons'?`<td class="reason"><div class="clip">${cell(t,k)}</div></td>`:`<td class="${numeric(k)}">${cell(t,k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 }
@@ -272,9 +272,9 @@ function tables(){
   const select=(k,title)=>`<label>${title}<select id="${k}">${option('','Все')}${unique(tx.map(shownAs[k])).sort((a,b)=>a.localeCompare(b,'ru')).map(v=>option(v)).join('')}</select></label>`
   const totals=accounts?stat('Всего счетов',fmt(acc.length),'Участники переводов')+stat('Высокий риск',acc.filter(high).length,'Оценка от 70')+stat('Возможные посредники',acc.filter(a=>a.role==='Посредник').length,'Гипотеза о роли'):
     stat('Операции',fmt(tx.length),'В загруженном файле')+stat('Высокий риск',fmt(tx.filter(high).length),'Оценка от 70')+stat('Средний риск',fmt(tx.filter(t=>level(t.risk_score)===1).length),'Оценка от 40 до 69')
-  page.innerHTML=`${data?factsSection():`<section class="section-stats">${totals}</section>`}${data?`<section class="file-quality"><div class="quality-icon">${icon('file',22)}</div><div><h2>${esc(filename)}</h2><p>${d.warnings.length?'Есть предупреждения при проверке файла':'Файл проверен. Все обязательные колонки на месте.'}</p></div><span class="quality-count">${amountOf(tx.length,'корректная строка','корректные строки','корректных строк')}</span></section>${d.warnings.length?`<details class="quality-details"><summary>Предупреждения · ${d.warnings.length}</summary>${d.warnings.map(m=>`<p>${esc(m)}</p>`).join('')}${d.skipped.length?`<div class="scroll"><table><thead><tr><th>Строка</th><th>Операция</th><th>Причина</th></tr></thead><tbody>${d.skipped.map(t=>`<tr><td>${t.строка}</td><td>${esc(t.transaction_id)}</td><td>${esc(t.причина)}</td></tr>`).join('')}</tbody></table></div>`:''}</details>`:''}${breakdowns()}`:''}
+  page.innerHTML=`${data?factsSection():`<section class="section-stats">${totals}</section>`}${data?`<section class="file-quality"><div class="quality-icon">${icon('file',22)}</div><div><h2>${esc(filename)}</h2><p>${d.warnings.length?'Есть предупреждения при проверке файла':'Файл проверен. Все обязательные колонки на месте.'}</p></div><span class="quality-count">${amountOf(tx.length,'корректная строка','корректные строки','корректных строк')}</span></section>${d.warnings.length?`<details class="quality-details"><summary>Предупреждения: ${d.warnings.length}</summary>${d.warnings.map(m=>`<p>${esc(m)}</p>`).join('')}${d.skipped.length?`<div class="scroll"><table><thead><tr><th>Строка</th><th>Операция</th><th>Причина</th></tr></thead><tbody>${d.skipped.map(t=>`<tr><td>${t.строка}</td><td>${esc(t.transaction_id)}</td><td>${esc(t.причина)}</td></tr>`).join('')}</tbody></table></div>`:''}</details>`:''}${breakdowns()}`:''}
     <section class="register" id="register"><div class="register-intro"><div>${detailHead(accounts?'Реестр счетов':'Реестр операций',accounts?'Откройте счёт для подробной справки.':'Выберите операцию, чтобы увидеть основания оценки.')}</div></div>
-    <div class="filter-bar"><label class="search-field"><span>Поиск</span><input type="search" id="q" placeholder="${accounts?'Номер счёта или роль':'Номер операции или счёта'}"></label><label>Риск<select id="risk">${option('','Все уровни')}${option('2','Высокий (70–100)')}${option('1','Средний (40–69)')}${option('0','Низкий (0–39)')}${option('40','От 40')}</select></label>
+    <div class="filter-bar"><label class="search-field"><span>Поиск</span><input type="search" id="q" placeholder="${accounts?'Номер счёта или роль':'Номер операции или счёта'}"></label><label>Риск<select id="risk">${option('','Все уровни')}${option('2','Высокий (70-100)')}${option('1','Средний (40-69)')}${option('0','Низкий (0-39)')}${option('40','От 40')}</select></label>
     ${accounts?`<label>Роль<select id="role-filter">${option('','Все роли')}${unique(acc.map(a=>a.role)).sort().map(x=>option(x)).join('')}</select></label>`:''}${btn('reset','Сбросить','','reset-filter')}</div>
     ${data?`<div class="advanced-filters"><div class="filters">
     ${select('channel','Канал')}${select('city','Город')}${select('sender_account','Отправитель')}${select('receiver_account','Получатель')}
@@ -304,7 +304,7 @@ function tables(){
     })
     const n=items.length,start=gridPage*20
     $('#grid').innerHTML=`<div class="register-count"><span>Найдено ${accounts?'счетов':'операций'} <b>${fmt(n)}</b></span><span>${accounts?'По оценке риска':money(count(items))}</span></div>${n?TABLE_SWIPE+table(items.slice(start,start+20),cols,true):empty('Ничего не найдено','Измените поиск или сбросьте фильтры.')}
-    <div class="pager"><small>${n?`${start+1}–${Math.min(start+20,n)} из ${fmt(n)}`:'0 результатов'}</small><div class="row"><button data-act="prev" ${!start?'disabled':''}>Назад</button><button data-act="next" ${start+20>=n?'disabled':''}>Далее</button></div></div>`
+    <div class="pager"><small>${n?`${start+1}-${Math.min(start+20,n)} из ${fmt(n)}`:'0 результатов'}</small><div class="row"><button data-act="prev" ${!start?'disabled':''}>Назад</button><button data-act="next" ${start+20>=n?'disabled':''}>Далее</button></div></div>`
   }
   fields.forEach(el=>el.oninput=()=>{gridPage=0;renderRows()})
   renderRows()
@@ -316,7 +316,7 @@ const caseButton=c=>c?btn('case',`Дело ${c.number}: ${esc(c.title)}`,c.numbe
 function transaction(id){
   const t=byId.get(id),related=unique(t.signals.flatMap(s=>s.related)).filter(x=>x!==id)
   const alt=unique(t.rules.map(k=>d.rules[k].innocent)),checks=level(t.risk_score)?unique(t.rules.map(k=>d.rules[k].check)).slice(0,4):[]
-  popup(`Операция ${esc(id)}`,`<div class="transaction-hero"><div><strong>${money(t.amount)}</strong><p>${fullTime(t.timestamp)} · канал: ${esc(channelName(t.channel))} · город: ${esc(cityName(t.city))} · возраст счёта отправителя: ${ageText(t.sender_account_age_days)}</p></div><div class="transaction-score">${badge(t.risk_score)}<span>${levels[level(t.risk_score)]} риск</span></div></div>
+  popup(`Операция ${esc(id)}`,`<div class="transaction-hero"><div><strong>${money(t.amount)}</strong><p>${fullTime(t.timestamp)}, канал: ${esc(channelName(t.channel))}, город: ${esc(cityName(t.city))}, возраст счёта отправителя: ${ageText(t.sender_account_age_days)}</p></div><div class="transaction-score">${badge(t.risk_score)}<span>${levels[level(t.risk_score)]} риск</span></div></div>
     <div class="payment-route"><div><span>Отправитель</span>${link('account',t.sender_account)}</div><span class="payment-line"></span><div><span>Получатель</span>${link('account',t.receiver_account)}</div></div>
     <div class="detail-actions">${caseButton(caseOf(c=>c.tids.includes(id)))}${reviewBtn('операция',id)}${btn('showGraph','Связи отправителя',t.sender_account)}</div>
     <section class="detail-section">${detailHead('Почему такая оценка')}${list(t.reasons)}${t.notes.map(n=>`<p class="soft-note">${esc(n)}</p>`).join('')}</section>
@@ -331,12 +331,12 @@ function note(id,advice){
   const a=byAcc.get(id),rows=historyOf(id).filter(t=>t.risk_score>=40).sort(ranked)
   const routes=[...d.chains,...d.cycles].filter(r=>r.some(k=>[byId.get(k).sender_account,byId.get(k).receiver_account].includes(id)))
   return {
-    'Кратко':[`${a.role} · риск ${a.risk_score} из 100 · ${operations(a.tx_count)} · контрагентов ${a.counterparties}`,
+    'Кратко':[`${a.role}, риск ${a.risk_score} из 100, ${operations(a.tx_count)}, контрагентов ${a.counterparties}`,
       `Получено ${money(a.received_sum)}, отправлено ${money(a.sent_sum)}`,...a.tags],
     'Причины оценки':a.reasons,
-    'Вклад признаков':Object.entries(a.components).map(([k,v])=>k+' · '+fmt(v*100)+'%'),
-    'Ключевые операции':rows.slice(0,6).map(t=>`${t.transaction_id} · ${time(t.timestamp)} · ${t.sender_account} → ${t.receiver_account} · ${money(t.amount)} · риск ${t.risk_score}`),
-    'Связи и цепочки':routes.slice(0,4).map(r=>[byId.get(r[0]).sender_account,...r.map(k=>byId.get(k).receiver_account)].join(' → ')),
+    'Вклад признаков':Object.entries(a.components).map(([k,v])=>k+': '+fmt(v*100)+'%'),
+    'Ключевые операции':rows.slice(0,6).map(t=>`${t.transaction_id}, ${time(t.timestamp)}: ${t.sender_account} > ${t.receiver_account}, ${money(t.amount)}, риск ${t.risk_score}`),
+    'Связи и цепочки':routes.slice(0,4).map(r=>[byId.get(r[0]).sender_account,...r.map(k=>byId.get(k).receiver_account)].join(' > ')),
     'Что проверить':advice.checks,
     'Возможные объяснения':advice.excuses
   }
@@ -348,15 +348,15 @@ function account(id,keepTab=false){
   const routes=[...d.chains,...d.cycles].filter(r=>r.some(k=>[byId.get(k).sender_account,byId.get(k).receiver_account].includes(id)))
   const body=accountTab===1?questionsTab():accountTab===0?`${a.tags.includes(d.victim.tag)?`<p class="notice">${esc(d.victim.note)}</p>`:''}<div class="account-analysis">${scoreCard(a.risk_score,'Оценка по поведению и связям в загруженном файле.')}<section class="account-reasons">${detailHead('Что привлекло внимание')}${list(a.reasons)}${a.tags.length?`<div class="tag-list">${a.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</section></div>
   <div class="account-detail-grid"><section class="detail-section">${detailHead('Из чего складывается риск')}${Object.entries(a.components).length?Object.entries(a.components).map(([k,v])=>`<div class="component"><div><span>${esc(k)}</span><b>${fmt(v*100)}%</b></div><div><i style="width:${v*100}%"></i></div></div>`).join(''):'<p class="muted">Дополнительных оснований не найдено.</p>'}</section>
-  <section class="detail-section">${detailHead('Что проверить')}<div id="checks">${waiting('Собираем советы…')}</div></section></div>
+  <section class="detail-section">${detailHead('Что проверить')}<div id="checks">${waiting('Собираем советы')}</div></section></div>
   <section class="explanation-box" id="excuses" hidden></section>
-  <p class="detail-footnote">Роль счёта — аналитическая гипотеза. Высокая оценка не доказывает мошенничество. Решение принимает человек.</p>`:
-  accountTab===2?`<div class="history-heading"><h3>${operations(rows.length)} за период</h3><p>${rows.length?time(rows[0].timestamp)+' — '+time(rows.at(-1).timestamp):''}</p></div>${table(rows,csvCols)}`:
-  routes.length?routes.map((r,i)=>`<section class="account-route"><div class="split"><h3>Маршрут · ${transfers(r.length)}</h3><span class="muted">${money(byId.get(r[0]).amount)}</span></div><div class="route-account-list">${[byId.get(r[0]).sender_account,...r.map(k=>byId.get(k).receiver_account)].map(x=>`<span>${link('account',x)}</span>`).join('<i>→</i>')}</div><div class="row">${r.map(x=>link('tx',x)).join('')}${btn('routeOpen','Открыть маршрут',JSON.stringify(r),'route-open')}</div></section>`).join(''):
+  <p class="detail-footnote">Роль счёта это предположение по переводам. Высокая оценка не доказывает мошенничество. Решение принимает человек.</p>`:
+  accountTab===2?`<div class="history-heading"><h3>${operations(rows.length)} за период</h3><p>${rows.length?time(rows[0].timestamp)+' - '+time(rows.at(-1).timestamp):''}</p></div>${table(rows,csvCols)}`:
+  routes.length?routes.map((r,i)=>`<section class="account-route"><div class="split"><h3>Маршрут, ${transfers(r.length)}</h3><span class="muted">${money(byId.get(r[0]).amount)}</span></div><div class="route-account-list">${[byId.get(r[0]).sender_account,...r.map(k=>byId.get(k).receiver_account)].map(x=>`<span>${link('account',x)}</span>`).join('<i></i>')}</div><div class="row">${r.map(x=>link('tx',x)).join('')}${btn('routeOpen','Открыть маршрут',JSON.stringify(r),'route-open')}</div></section>`).join(''):
   empty('В цепочках не найден','Для этого счёта не обнаружены цепочки быстрой пересылки или круговые переводы.')
   popup(`Счёт ${esc(id)}<span class="account-role">${roleChip(a.role)}</span>`,`<div class="detail-actions">${d.cases.filter(c=>c.accounts.includes(id)).map(caseButton).join('')}${reviewBtn('счёт',id)}${btn('showGraph',icon('graph',16)+'Связи счёта',id)}${btn('pdf','Отчёт PDF',id)}${btn('accountCsv','Операции CSV',id)}</div>
-    <div class="account-stats">${stat('Получено',money(a.received_sum),'Входящих операций · '+a.received_count)}${stat('Отправлено',money(a.sent_sum),'Исходящих операций · '+a.sent_count)}${stat('Контрагенты',a.counterparties,a.age_days!=null?'Возраст счёта · '+ageText(a.age_days):'Возраст счёта неизвестен')}</div>${walletNote([id])}
-    ${tab(['Справка','Спросить о счёте','История операций · '+rows.length,'Маршруты · '+routes.length],accountTab,'accountTab')}<div class="account-body">${body}</div>`)
+    <div class="account-stats">${stat('Получено',money(a.received_sum),'Входящих операций: '+a.received_count)}${stat('Отправлено',money(a.sent_sum),'Исходящих операций: '+a.sent_count)}${stat('Контрагенты',a.counterparties,a.age_days!=null?'Возраст счёта: '+ageText(a.age_days):'Возраст счёта неизвестен')}</div>${walletNote([id])}
+    ${tab(['Справка','Спросить о счёте',`История операций (${rows.length})`,`Маршруты (${routes.length})`],accountTab,'accountTab')}<div class="account-body">${body}</div>`)
   modal.dataset.kind='account'
   if(accountTab===0)showAdvice(id)
   if(accountTab===1)showAnswer()
@@ -372,7 +372,7 @@ function neighbours(id,n=1){
 }
 let graphPanX=0,graphPanY=0
 // Длинный номер (например, IBAN) не помещается под узлом: остаются начало и конец.
-const brief=a=>a.length>11?a.slice(0,2)+'…'+a.slice(-5):a
+const brief=a=>a.length>11?a.slice(0,2)+'..'+a.slice(-5):a
 function diagram(rows,center='',route=null){
   const model=window.TraceGraph.build(rows,acc,{center,route:!!route,plan:route||rows}),{w,h,nodes,edges,columns,total}=model
   if(!nodes.length)return empty('Связи не найдены','В выбранной области нет переводов.')
@@ -385,8 +385,8 @@ function diagram(rows,center='',route=null){
     const path=e.a===e.b?`M${a.x-10} ${a.y-13}C${a.x-60} ${a.y-85} ${a.x+60} ${a.y-85} ${a.x+10} ${a.y-14}`:
       route?`M${sx} ${sy}Q${(sx+ex)/2-18*dy} ${(sy+ey)/2+18*dx} ${ex} ${ey}`:
       `M${sx} ${sy}C${sx+(ex-sx)*.5} ${sy} ${ex-(ex-sx)*.5} ${ey} ${ex} ${ey}`
-    svg+=`<path class="graph-edge" d="${path}" data-from="${esc(e.a)}" data-to="${esc(e.b)}" stroke="${color(e.score)}" stroke-width="${e.score>=70?2:1.4}" opacity="${e.score>=70?.78:.38}" fill="none" marker-end="url(#m${level(e.score)})"><title>${esc(e.a)} → ${esc(e.b)} · ${money(e.amount)} · ${operations(e.count)}</title></path>`
-    if(route&&e.a!==e.b){ // сумма стоит с внешней стороны дуги; в тесной цепочке — выше узлов
+    svg+=`<path class="graph-edge" d="${path}" data-from="${esc(e.a)}" data-to="${esc(e.b)}" stroke="${color(e.score)}" stroke-width="${e.score>=70?2:1.4}" opacity="${e.score>=70?.78:.38}" fill="none" marker-end="url(#m${level(e.score)})"><title>${esc(e.a)} &gt; ${esc(e.b)}, ${money(e.amount)}, ${operations(e.count)}</title></path>`
+    if(route&&e.a!==e.b){ // сумма стоит с внешней стороны дуги, в тесной цепочке выше узлов
       const gap=len<130?32:12,anchor=dy>.35?'start':dy<-.35?'end':'middle'
       svg+=`<text class="edge-amount" x="${(a.x+b.x)/2+gap*dy}" y="${(a.y+b.y)/2-gap*dx+4*Math.abs(dy)}" text-anchor="${anchor}">${money(e.amount)}</text>`
     }
@@ -394,9 +394,9 @@ function diagram(rows,center='',route=null){
   for(const n of nodes){
     const r=n.selected?25:18
     const shape=({'Посредник':`<rect x="${-r*.78}" y="${-r*.78}" width="${r*1.56}" height="${r*1.56}" rx="2" transform="rotate(45)"/>`,'Сборщик':`<rect x="${-r}" y="${-r}" width="${r*2}" height="${r*2}" rx="5"/>`,'Источник':`<path d="M0 ${-r-3} ${r+2} ${r-4}H${-r-2}Z"/>`})[n.role]||`<circle r="${r}"/>`
-    svg+=`<g class="graph-node ${roleClass(n.role)} ${n.selected?'is-focus':''}" data-act="account" data-id="${esc(n.account)}" transform="translate(${n.x},${n.y})" tabindex="0" role="button" aria-label="Открыть счёт ${esc(n.account)}, риск ${n.risk_score}"><title>${esc(n.account)} · ${esc(n.role)} · риск ${n.risk_score}</title>${n.selected?`<circle class="halo" r="33"/>`:''}<g class="body">${shape}</g><circle class="risk" cx="${r*.8}" cy="${-r*.8}" r="6" fill="${color(n.risk_score)}"/><text class="node-score" text-anchor="middle" y="4">${n.risk_score}</text><text class="node-name" text-anchor="middle" y="${n.selected?53:40}">${esc(brief(n.account))}</text></g>`
+    svg+=`<g class="graph-node ${roleClass(n.role)} ${n.selected?'is-focus':''}" data-act="account" data-id="${esc(n.account)}" transform="translate(${n.x},${n.y})" tabindex="0" role="button" aria-label="Открыть счёт ${esc(n.account)}, риск ${n.risk_score}"><title>${esc(n.account)}, ${esc(n.role)}, риск ${n.risk_score}</title>${n.selected?`<circle class="halo" r="33"/>`:''}<g class="body">${shape}</g><circle class="risk" cx="${r*.8}" cy="${-r*.8}" r="6" fill="${color(n.risk_score)}"/><text class="node-score" text-anchor="middle" y="4">${n.risk_score}</text><text class="node-name" text-anchor="middle" y="${n.selected?53:40}">${esc(brief(n.account))}</text></g>`
   }
-  return svg+'</svg>'+`<div class="canvas-caption">Счетов ${nodes.length} из ${total} · ${amountOf(edges.length,'направление','направления','направлений')}${total>36?' · Показаны счета с наибольшим риском. Полная история — в таблице.':''}</div>`
+  return svg+'</svg>'+`<div class="canvas-caption">Счетов ${nodes.length} из ${total}, ${amountOf(edges.length,'направление','направления','направлений')}${total>36?'. Показаны счета с наибольшим риском, полная история в таблице.':''}</div>`
 }
 function setGraphZoom(){
   const svg=$('#net svg');if(!svg)return
@@ -442,7 +442,7 @@ function graph(){
       if(!graphStep||graphStep>route.length)graphStep=route.length
       rows=route.slice(0,graphStep).map(k=>byId.get(k))
       title=routeIndex<d.chains.length?'Цепочка пересылок':'Круговой маршрут';subtitle='Последовательность переводов по времени.'
-      controls=`<label class="graph-select">Выберите маршрут<select id="route" aria-label="Маршрут">${routes.map((r,i)=>option(i,`${i<d.chains.length?'Цепочка':'Круг'} · ${byId.get(r[0]).sender_account} · ${r.length} оп. · ${money(byId.get(r[0]).amount)}`)).join('')}</select></label><label class="step-field">Движение денег <b id="stepnum">Шаг ${graphStep} из ${route.length}</b><input type="range" aria-label="Шаг маршрута" id="step" min="1" max="${route.length}" value="${graphStep}"></label>`
+      controls=`<label class="graph-select">Выберите маршрут<select id="route" aria-label="Маршрут">${routes.map((r,i)=>option(i,`${i<d.chains.length?'Цепочка':'Круг'} от ${byId.get(r[0]).sender_account}, ${r.length} оп., ${money(byId.get(r[0]).amount)}`)).join('')}</select></label><label class="step-field">Движение денег <b id="stepnum">Шаг ${graphStep} из ${route.length}</b><input type="range" aria-label="Шаг маршрута" id="step" min="1" max="${route.length}" value="${graphStep}"></label>`
     }
   }else{
     const groups=graphMode===2?d.groups:d.communities
@@ -451,17 +451,17 @@ function graph(){
       const group=groups[groupIndex],ids=new Set(group.accounts)
       rows=tx.filter(t=>ids.has(t.sender_account)&&ids.has(t.receiver_account)&&(graphMode===3||high(t)))
       title=graphMode===2?'Связанная группа':'Сообщество счетов'
-      subtitle=graphMode===2?'Связи по операциям высокого риска.':'Метод Лувена · само участие в сообществе не означает риск.'
-      controls=`<label class="graph-select">Группа для анализа<select id="group" aria-label="Группа">${groups.map((g,i)=>option(i,`Группа ${i+1} · счетов ${g.accounts.length} · операций ${g.operations}`)).join('')}</select></label><div class="graph-group-note">${graphMode===3?fmt(+(group.share*100).toFixed(1))+'% внутренних операций высокого риска':'Объединены переводы с оценкой от 70'}</div>`
+      subtitle=graphMode===2?'Связи по операциям высокого риска.':'Метод Лувена. Само участие в сообществе не означает риск.'
+      controls=`<label class="graph-select">Группа для анализа<select id="group" aria-label="Группа">${groups.map((g,i)=>option(i,`Группа ${i+1}: счетов ${g.accounts.length}, операций ${g.operations}`)).join('')}</select></label><div class="graph-group-note">${graphMode===3?fmt(+(group.share*100).toFixed(1))+'% внутренних операций высокого риска':'Объединены переводы с оценкой от 70'}</div>`
     }
   }
   const shownAccount=byAcc.get(center||rows[0]?.sender_account||focus)
   const allRouteRows=route.map(k=>byId.get(k))
-  const inspector=graphMode===1&&route.length?`${detailHead('Переводы маршрута')}<div class="route-timeline">${allRouteRows.map((t,i)=>`<button class="timeline-step ${i<graphStep?'is-shown':''} ${i===graphStep-1?'is-current':''}" data-act="graphStep" data-id="${i+1}"><span class="step-index">${i+1}</span><div><b>${esc(t.sender_account)}</b><span>${esc(t.receiver_account)}</span><small>${money(t.amount)} · ${time(t.timestamp)}</small></div></button>`).join('')}</div><p class="inspector-note">Нажмите на шаг, чтобы проследить движение денег до этого перевода.</p>`:
-    `${detailHead(esc(shownAccount.account))}<div class="inspector-role">${roleChip(shownAccount.role)} ${badge(shownAccount.risk_score)}</div><dl class="inspector-facts"><div><dt>Получено</dt><dd>${money(shownAccount.received_sum)}</dd></div><div><dt>Отправлено</dt><dd>${money(shownAccount.sent_sum)}</dd></div><div><dt>Контрагенты</dt><dd>${shownAccount.counterparties}</dd></div></dl><p class="inspector-reason">${esc(shownAccount.reasons[0])}</p>${btn('account','Аналитическая справка',shownAccount.account,'inspector-open')}<div class="inspector-help"><h4>Как читать граф</h4><p>Стрелка показывает направление перевода. Число в узле — оценка счёта, точка рядом — её уровень. Цвет связи — самый высокий риск среди её операций.</p><div class="role-key">${[['Источник','треугольник'],['Посредник','ромб'],['Сборщик','квадрат'],['Получатель','круг'],['Без роли','серый круг']].map(([role,shape])=>`<span class="role-chip ${roleClass(role)}">${role}, ${shape}</span>`).join('')}</div></div>`
+  const inspector=graphMode===1&&route.length?`${detailHead('Переводы маршрута')}<div class="route-timeline">${allRouteRows.map((t,i)=>`<button class="timeline-step ${i<graphStep?'is-shown':''} ${i===graphStep-1?'is-current':''}" data-act="graphStep" data-id="${i+1}"><span class="step-index">${i+1}</span><div><b>${esc(t.sender_account)}</b><span>${esc(t.receiver_account)}</span><small>${money(t.amount)}, ${time(t.timestamp)}</small></div></button>`).join('')}</div><p class="inspector-note">Нажмите на шаг, чтобы проследить движение денег до этого перевода.</p>`:
+    `${detailHead(esc(shownAccount.account))}<div class="inspector-role">${roleChip(shownAccount.role)} ${badge(shownAccount.risk_score)}</div><dl class="inspector-facts"><div><dt>Получено</dt><dd>${money(shownAccount.received_sum)}</dd></div><div><dt>Отправлено</dt><dd>${money(shownAccount.sent_sum)}</dd></div><div><dt>Контрагенты</dt><dd>${shownAccount.counterparties}</dd></div></dl><p class="inspector-reason">${esc(shownAccount.reasons[0])}</p>${btn('account','Аналитическая справка',shownAccount.account,'inspector-open')}<div class="inspector-help"><h4>Как читать граф</h4><p>Стрелка показывает направление перевода. В узле написана оценка счёта, точка рядом показывает её уровень. Связь окрашена по самой рискованной из своих операций.</p><div class="role-key">${[['Источник','треугольник'],['Посредник','ромб'],['Сборщик','квадрат'],['Получатель','круг'],['Без роли','серый круг']].map(([role,shape])=>`<span class="role-chip ${roleClass(role)}">${role}, ${shape}</span>`).join('')}</div></div>`
   page.innerHTML=`<div class="graph-modes">${tab(modes,graphMode,'graphMode')}</div><section class="graph-workspace"><div class="graph-toolbar">${controls||'<p class="muted">Для этого режима не найдены связанные переводы.</p>'}</div>
-  <div class="graph-layout"><section class="graph-canvas-area"><div class="canvas-heading"><div><h2>${title||modes[graphMode]}</h2><p>${subtitle}</p></div><div class="zoom-controls"><button data-act="zoomOut" aria-label="Уменьшить граф">−</button><button data-act="zoomReset" aria-label="Сбросить масштаб">100%</button><button data-act="zoomIn" aria-label="Увеличить граф">+</button></div></div><div class="graph-legend">${levels.map((l,i)=>`<span>${dot(colors[i])}${l} риск</span>`).join('')}</div>
-  <div id="net" class="graph-net">${diagram(rows,center,graphMode===1?allRouteRows:null)}</div>${GRAPH_SWIPE}<div class="canvas-footer"><span>Нажмите на счёт для открытия справки</span><span id="net-total">${transfers(rows.length)} · ${money(count(rows))}</span></div></section>
+  <div class="graph-layout"><section class="graph-canvas-area"><div class="canvas-heading"><div><h2>${title||modes[graphMode]}</h2><p>${subtitle}</p></div><div class="zoom-controls"><button data-act="zoomOut" aria-label="Уменьшить граф"><i class="minus"></i></button><button data-act="zoomReset" aria-label="Сбросить масштаб">100%</button><button data-act="zoomIn" aria-label="Увеличить граф">+</button></div></div><div class="graph-legend">${levels.map((l,i)=>`<span>${dot(colors[i])}${l} риск</span>`).join('')}</div>
+  <div id="net" class="graph-net">${diagram(rows,center,graphMode===1?allRouteRows:null)}</div>${GRAPH_SWIPE}<div class="canvas-footer"><span>Нажмите на счёт для открытия справки</span><span id="net-total">${transfers(rows.length)}, ${money(count(rows))}</span></div></section>
   <section class="graph-inspector">${inspector}</section></div></section>
   <details class="graph-transfers"><summary>Переводы в выбранной области <span>${rows.length}</span></summary><div>${table(rows)}</div></details>`
   if(!graphMode){$('#account').value=focus;$('#account').onchange=e=>{focus=e.target.value;graphZoom=1;graph()}}
@@ -473,7 +473,7 @@ function graph(){
   setGraphZoom();bindGraphInteractions()
   requestAnimationFrame(()=>{
     const net=$('#net');if(!net)return
-    // На телефоне видна часть рисунка: маршрут читают с начала, соседей — с входящих, если они есть.
+    // На телефоне видна часть рисунка: маршрут читают с начала, соседей с входящих, если они есть.
     const hidden=Math.max(0,net.scrollWidth-net.clientWidth),incoming=rows.some(t=>t.receiver_account===center)
     net.scrollLeft=graphMode===1||center&&incoming?0:center?hidden:hidden/2
   })
@@ -484,17 +484,17 @@ function showStep(step){
   graphStep=step
   $('#step').value=step;$('#stepnum').textContent=`Шаг ${step} из ${route.length}`
   net.innerHTML=diagram(rows,'',all);net.scrollLeft=left
-  $('#net-total').textContent=`${transfers(rows.length)} · ${money(count(rows))}`
+  $('#net-total').textContent=`${transfers(rows.length)}, ${money(count(rows))}`
   page.querySelectorAll('.timeline-step').forEach((el,i)=>{el.classList.toggle('is-shown',i<step);el.classList.toggle('is-current',i===step-1)})
   $('.graph-transfers summary span').textContent=rows.length;$('.graph-transfers>div').innerHTML=table(rows)
   setGraphZoom();bindGraphInteractions()
 }
 const statuses=['На проверке','Проверено, вопросов нет','Нужна дополнительная информация']
 function exportsPage(){
-  page.innerHTML=`<div class="export-layout"><section class="export-files">${detailHead('Результаты анализа')}<div class="download-file"><span class="download-icon">${icon('file',24)}</span><div><h3>Все оценки операций</h3><p>results.csv · ${amountOf(tx.length,'строка','строки','строк')} · две колонки</p></div>${btn('results','Скачать CSV','','primary')}</div><div class="download-file"><span class="download-icon">${icon('risks',24)}</span><div><h3>Операции высокого риска</h3><p>${operations(tx.filter(high).length)} · суммы, оценки и причины</p></div>${btn('suspicious','Скачать CSV')}</div><p class="export-note">Выгрузки содержат те же оценки, что и интерфейс.</p></section>
+  page.innerHTML=`<div class="export-layout"><section class="export-files">${detailHead('Результаты анализа')}<div class="download-file"><span class="download-icon">${icon('file',24)}</span><div><h3>Все оценки операций</h3><p>results.csv, ${amountOf(tx.length,'строка','строки','строк')}, две колонки</p></div>${btn('results','Скачать CSV','','primary')}</div><div class="download-file"><span class="download-icon">${icon('risks',24)}</span><div><h3>Операции высокого риска</h3><p>${operations(tx.filter(high).length)}: суммы, оценки и причины</p></div>${btn('suspicious','Скачать CSV')}</div><p class="export-note">Выгрузки содержат те же оценки, что и интерфейс.</p></section>
   <section class="export-account">${detailHead('Отчёт по счёту')}<label>Счёт${accountSelect()}</label><div id="export-preview"></div><div class="row">${btn('pdf','Справка PDF','','primary')}${btn('accountCsv','Операции CSV')}</div></section></div>
-  <section class="review-register"><div class="heading"><div>${detailHead('Список проверки')}<p>Отмечено объектов · ${review.size}</p></div>${review.size?btn('saveReview','Скачать список CSV'):''}</div>${review.size?`<div class="scroll"><table><thead><tr><th>Объект</th><th>Риск</th><th>Статус</th><th>Комментарий</th><th></th></tr></thead><tbody>${[...review.values()].map((v,i)=>`<tr><td>${v.kind==='дело'?btn('case',esc(v.name),v.id,'link'):link(v.kind==='счёт'?'account':'tx',v.id)}<small class="review-type">${v.kind}</small></td><td>${badge(v.score)}</td><td><select aria-label="Статус ${esc(v.id)}" data-status="${i}">${statuses.map(s=>option(s)).join('')}</select></td><td><input aria-label="Комментарий ${esc(v.id)}" data-comment="${i}" placeholder="Добавить заметку" value="${esc(v.comment)}"></td><td>${btn('remove','Убрать',i,'link')}</td></tr>`).join('')}</tbody></table></div>`:empty('Список пока пуст','Откройте дело, операцию или счёт и нажмите «Отметить для проверки».')}<p class="review-footnote">Список хранится в текущей вкладке до перезагрузки или смены файла. Скачайте его перед закрытием.</p></section>`
-  const preview=()=>{const a=byAcc.get(focus);$('#export-preview').innerHTML=`<div class="split"><span>${esc(a.role)}</span>${badge(a.risk_score)}</div><p>${operations(a.tx_count)} · ${amountOf(a.counterparties,'контрагент','контрагента','контрагентов')}</p>`}
+  <section class="review-register"><div class="heading"><div>${detailHead('Список проверки')}<p>Отмечено: ${review.size}</p></div>${review.size?btn('saveReview','Скачать список CSV'):''}</div>${review.size?`<div class="scroll"><table><thead><tr><th>Объект</th><th>Риск</th><th>Статус</th><th>Комментарий</th><th></th></tr></thead><tbody>${[...review.values()].map((v,i)=>`<tr><td>${v.kind==='дело'?btn('case',esc(v.name),v.id,'link'):link(v.kind==='счёт'?'account':'tx',v.id)}<small class="review-type">${v.kind}</small></td><td>${badge(v.score)}</td><td><select aria-label="Статус ${esc(v.id)}" data-status="${i}">${statuses.map(s=>option(s)).join('')}</select></td><td><input aria-label="Комментарий ${esc(v.id)}" data-comment="${i}" placeholder="Добавить заметку" value="${esc(v.comment)}"></td><td>${btn('remove','Убрать',i,'link')}</td></tr>`).join('')}</tbody></table></div>`:empty('Список пока пуст','Откройте дело, операцию или счёт и нажмите «Отметить для проверки».')}<p class="review-footnote">Список хранится в текущей вкладке до перезагрузки или смены файла. Скачайте его перед закрытием.</p></section>`
+  const preview=()=>{const a=byAcc.get(focus);$('#export-preview').innerHTML=`<div class="split"><span>${esc(a.role)}</span>${badge(a.risk_score)}</div><p>${operations(a.tx_count)}, ${amountOf(a.counterparties,'контрагент','контрагента','контрагентов')}</p>`}
   $('#account').value=focus;$('#account').onchange=e=>{focus=e.target.value;preview()};preview()
   ;[...review.values()].forEach((v,i)=>{
     const el=$(`[data-status="${i}"]`);el.value=v.status;el.onchange=()=>v.status=el.value
@@ -582,7 +582,7 @@ document.addEventListener('click',e=>{
     case 'suspicious':csv('suspicious_transactions.csv',tx.filter(high).sort(ranked),[...fields,'risk_score','reasons']);break
     case 'accountCsv':csv('trace_lite_'+(id||focus)+'.csv',historyOf(id||focus),[...fields,'channel','city','sender_account_age_days','risk_score','level','reasons']);break
     case 'pdf':{
-      const label=el.innerHTML;el.disabled=true;el.textContent='Готовим PDF…'
+      const label=el.innerHTML;el.disabled=true;el.textContent='Готовим PDF'
       pdf(id||focus)
         .catch(err=>{console.error(err);popup('Ошибка отчёта','<p>'+esc(err.message||'Не удалось создать PDF. Обновите страницу и повторите.')+'</p>')})
         .finally(()=>{el.disabled=false;el.innerHTML=label})

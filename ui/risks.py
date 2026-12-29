@@ -22,7 +22,7 @@ FILTERS = {"Высокий, 70+": HIGH, "Все от 40": MEDIUM, "Все": 0}
 def card(analysis: Analysis, row: pd.Series) -> None:
     tid = row["transaction_id"]
     heading(tid, int(row["risk_score"]))
-    st.markdown(f"**{plain(row['sender_account'])} → {plain(row['receiver_account'])}**, "
+    st.markdown(f"**{plain(row['sender_account'])} > {plain(row['receiver_account'])}**, "
                 f"{money(row['amount'])}")
     pairs([("Время", f"{row['timestamp']:%d.%m.%Y %H:%M:%S}"),
            ("Канал", channel_name(row["channel"])), ("Город", row["city"] or UNKNOWN),

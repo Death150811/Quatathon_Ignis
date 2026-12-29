@@ -142,7 +142,7 @@ def test_chain_members_are_high():
 
 
 def test_shop_prices_below_round_sums_are_not_smurfing():
-    """Цены вида 99 990 ₸ в магазине — обычная торговля, а не дробление."""
+    """Цены вида 99 990 ₸ в магазине это обычная торговля."""
     rows = [tx(f"P{i:03d}", at(2 + i % 20, 10 + i % 8, i % 60), f"C{i % 45:02d}", "SHOP", 99_990)
             for i in range(90)]
     analysis = run(rows)
@@ -187,7 +187,7 @@ def test_payments_in_parts_forwarded_at_once_are_a_transit():
 
 
 def test_mass_payout_does_not_start_a_chain():
-    """Стипендия → родителям → за квартиру: выплата не должна становиться звеном цепочки."""
+    """Стипендию отдали родителям, те заплатили за квартиру. Это не цепочка посредников."""
     payout = [tx(f"S{i}", at(10, 12, i), "FUND", f"STUD{i}", 52_000, age=900) for i in range(9)]
     onward = [tx("HOME", at(10, 12, 30), "STUD0", "MOM", 47_000),
               tx("RENT", at(10, 12, 58), "MOM", "LANDLORD", 45_000)]
@@ -197,7 +197,7 @@ def test_mass_payout_does_not_start_a_chain():
 
 
 def test_equal_shares_from_different_people_weigh_less_than_splitting():
-    """Трое скинулись на аренду по 48 000 — это не один человек, который дробит сумму."""
+    """Трое скинулись на аренду по 48 000, никто сумму не дробил."""
     def threshold(sender):
         analysis = run([tx(f"R{i}", at(10, 10 + i), sender(i), "LANDLORD", 48_000)
                         for i in range(3)])

@@ -68,7 +68,7 @@ def steps(names: list[tuple[str, str]], width: float) -> Drawing:
 def score_bars(rows: list[tuple[str, int, list[tuple[str, float]]]], width: float) -> Drawing:
     """Как оценка складывается из признаков: каждый закрывает часть пути до 100.
 
-    rows — (операция, оценка, [(признак, вклад от 0 до 1)]).
+    rows: (операция, оценка, [(признак, вклад от 0 до 1)]).
     """
     left, right, step, top = 66, 40, 27, 14
     height = top + step * len(rows) + 4
@@ -180,7 +180,7 @@ class Lane:
 
     def __init__(self, own: float):
         self.top, self.bottom = -own / 2, own / 2
-        self.steps: list[tuple[float, float, float]] = []  # x, верх, низ (вниз — плюс)
+        self.steps: list[tuple[float, float, float]] = []  # x, верх, низ (вниз плюс)
         self.centre = 0.0
 
     def mark(self, x: float) -> None:

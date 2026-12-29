@@ -1,4 +1,4 @@
-"""Дела: одна схема целиком — что случилось, почему это важно, что проверить, где деньги."""
+"""Дела: одна схема целиком. Что случилось, почему это важно, что проверить, где деньги."""
 
 from __future__ import annotations
 
@@ -49,18 +49,18 @@ def case_queue(analysis: Analysis, limit: int) -> None:
     """Первые дела на главной странице: рисунок схемы, что случилось и что проверить."""
     cases = build_cases(analysis)
     if not cases:
-        st.info("Операций высокого риска нет — отдельные дела не открыты.")
+        st.info("Операций высокого риска нет, отдельные дела не открыты.")
         all_operations()
         return
     for case in cases[:limit]:
         case_row(case)
     left, right = st.columns([5, 1], vertical_alignment="center")
-    left.caption("Порядок: сначала выше оценка, при равной — больше сумма. Одиночные необычные "
-                 "переводы — в конце.")
+    left.caption("Сверху дела с большей оценкой, при равной с большей суммой. Одиночные необычные "
+                 "переводы в конце.")
     right.button(f"Все дела ({len(cases)})", on_click=go_to, args=("Дела",), width="stretch")
 
 
-@st.cache_data(max_entries=60, show_spinner="Проигрываю файл заново, операция за операцией…")
+@st.cache_data(max_entries=60, show_spinner="Проигрываю файл заново, операция за операцией")
 def first_signal(data_key: str, tids: tuple[str, ...], _raw: pd.DataFrame) -> Alarm | None:
     return first_alarm(_raw, tids)
 
@@ -76,7 +76,7 @@ def picture(loaded: LoadResult, analysis: Analysis, case: Case, trace: Trace) ->
     flag = None
     if alarm:
         flag = {"tid": alarm.tid, "text": f"Первый сигнал: {alarm.score}"}
-    done = ("Все переводы дела показаны. Справа — у кого деньги были в этот момент."
+    done = ("Все переводы дела показаны. Справа видно, у кого деньги были в этот момент."
             if len(flows) > 1 else "Это единственный перевод в деле.")
     clicked = motion.tape(tape_data(analysis, flows, case.title, done, flag),
                           key=f"tape_{case.number}")
@@ -84,14 +84,14 @@ def picture(loaded: LoadResult, analysis: Analysis, case: Case, trace: Trace) ->
         go_to("Счета", selected_account=clicked)
         st.rerun()
 
-    note = ("Полоса — деньги лежат на счёте, лента — переходят на другой счёт, толщина — сумма, "
-            "цвет — роль счёта. Долгие паузы сжаты. Синий курсор можно тянуть; пробел — пуск, J и "
-            "L — предыдущий и следующий перевод. На номер счёта можно нажать.")
+    note = ("Полоса: деньги лежат на счёте. Лента: переходят на другой счёт. Чем толще, тем больше "
+            "сумма, цвет зависит от роли счёта. Долгие паузы сжаты. Синий курсор можно тянуть, "
+            "пробел запускает показ, J и L листают переводы. На номер счёта можно нажать.")
     if len(flows) > MAX_DRAWN:
         note += f" Показаны {MAX_DRAWN} самых крупных переводов из {len(flows)}."
     if alarm:
         st.success(alarm_text(alarm, case), icon=":material/notifications_active:")
-        note += (" Первый сигнал найден честно: файл проигран заново, и на каждом шаге оценки "
+        note += (" Чтобы найти первый сигнал, файл проигран заново: на каждом шаге оценки "
                  "считались только по операциям, которые уже случились.")
     st.caption(note)
     if len(flows) > 1 and not asked:
@@ -144,7 +144,7 @@ def inspector(analysis: Analysis, case: Case) -> None:
                     "Прогноз не строим.")
         return
     st.markdown(f"Следующий перевод обычно уходит через **{minutes_text(move.typical)}**, в восьми "
-                f"случаях из десяти — от {minutes_text(move.soonest)} до "
+                f"случаях из десяти от {minutes_text(move.soonest)} до "
                 f"{minutes_text(move.latest)}.")
     st.caption(f"Как было в этом деле: {', '.join(map(minutes_text, move.actual))}. Прогноз "
                f"построен по остановкам денег в других делах ({move.seen}), это дело он не видел.")
@@ -164,7 +164,7 @@ def money_now(analysis: Analysis, case: Case, trace: Trace) -> None:
     if rest >= 1:
         st.markdown(f"Ещё {money(rest)} ({rest / trace.start:.0%}) разошлись мелкими тратами: "
                     "меньше 1% на каждом счёте.")
-    st.caption("Это оценка, а не остаток на счёте: остатков в файле нет. Считаем, что пришедшие "
+    st.caption("Цифры примерные, остатков на счетах в файле нет. Считаем, что пришедшие "
                "деньги тратятся первыми, и смотрим не дальше 72 часов.")
     later = [f for f in trace.flows if f.tid not in set(case.tids)]
     if later:
@@ -178,7 +178,7 @@ def money_now(analysis: Analysis, case: Case, trace: Trace) -> None:
 def render(loaded: LoadResult, analysis: Analysis) -> None:
     cases = build_cases(analysis)
     if not cases:
-        st.info("Операций высокого риска нет — разбирать нечего.")
+        st.info("Операций высокого риска нет, разбирать нечего.")
         all_operations()
         return
     numbers = [case.number for case in cases]

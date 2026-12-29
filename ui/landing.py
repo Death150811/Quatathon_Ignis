@@ -1,4 +1,4 @@
-"""Стартовая страница: зачем нужна программа, заставка и открытие файла."""
+"""Стартовая страница: заставка и открытие файла."""
 
 from __future__ import annotations
 
@@ -37,4 +37,3 @@ def render() -> None:
     with st.expander("Какие колонки нужны в CSV"):
         st.markdown(f"**Обязательные:** `{'`, `'.join(REQUIRED_COLUMNS)}`  \n"
                     f"**Желательные:** `{'`, `'.join(OPTIONAL_COLUMNS)}`")
-    st.caption("Follow the money. Reveal the network. Protect the people.")

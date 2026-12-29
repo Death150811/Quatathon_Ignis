@@ -11,7 +11,7 @@ from .rules import INNOCENT, RULES
 from .scoring import MEDIUM
 
 ETHICS = (
-    "TRACE Lite — вспомогательная аналитическая система. Высокий риск-скор означает, что "
+    "TRACE Lite - вспомогательная аналитическая система. Высокий риск-скор означает, что "
     "операция заслуживает дополнительной проверки, но не доказывает мошенничество или "
     "виновность владельца счёта. Окончательное решение принимает человек."
 )
@@ -82,7 +82,7 @@ def account_patterns(analysis: Analysis, account: str) -> list[str]:
 
 
 def _whose(analysis: Analysis, account: str) -> dict[str, str]:
-    """Правило -> чей это поступок: "" — самого счёта, иначе номер другой стороны."""
+    """Правило -> чей это поступок: "" если самого счёта, иначе номер другой стороны."""
     operations = account_operations(analysis, account)
     risky = operations[operations["risk_score"] >= MEDIUM].sort_values(
         ["risk_score", "amount"], ascending=False)
@@ -143,14 +143,14 @@ def account_note(analysis: Analysis, account: str) -> dict[str, list[str]]:
     key = operations.sort_values(["risk_score", "amount"], ascending=False).head(6)
     key = key[key["risk_score"] >= MEDIUM].sort_values("timestamp")
     facts = [
-        f"{r.transaction_id}, {r.timestamp:%d.%m %H:%M}: {r.sender_account} → "
-        f"{r.receiver_account}, {money(r.amount)}, риск {r.risk_score} — {r.reasons[0]}."
+        f"{r.transaction_id}, {r.timestamp:%d.%m %H:%M}: {r.sender_account} > "
+        f"{r.receiver_account}, {money(r.amount)}, риск {r.risk_score}: {r.reasons[0]}."
         for r in key.itertuples()
     ]
     links = []
     for chain in account_chains(analysis, account)[:4]:
-        links.append(" → ".join(chain.accounts) + f" ({money(chain.amount)}, "
-                     f"{chain.txs[0].time:%d.%m %H:%M}–{chain.txs[-1].time:%d.%m %H:%M}; "
+        links.append(" > ".join(chain.accounts) + f" ({money(chain.amount)}, "
+                     f"{chain.txs[0].time:%d.%m %H:%M} - {chain.txs[-1].time:%d.%m %H:%M}; "
                      + ", ".join(t.tid for t in chain.txs) + ")")
     if TAG_VICTIM in row["tags"]:
         summary.insert(1, VICTIM_NOTE)
@@ -163,6 +163,7 @@ def account_note(analysis: Analysis, account: str) -> dict[str, list[str]]:
         "Ключевые операции": facts or ["Операций среднего и высокого риска нет."],
         "Связи и цепочки": links or ["В цепочках пересылок счёт не найден."],
         "Что проверить": checks or ["Дополнительная проверка по признакам не требуется."],
-        "Возможные обычные объяснения": innocent or ["—"],
+        "Возможные обычные объяснения":
+            innocent or ["Признаков, требующих объяснения, не найдено."],
     }
     return note

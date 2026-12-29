@@ -14,7 +14,7 @@ from .profiles import find_batch_payments, find_merchants, find_regular_payees
 from .rules import Env, Signal, run_rules
 from .scoring import HIGH, calculate_transaction_risk
 
-FEW_OPERATIONS = 20  # меньше — обычное поведение счетов не видно, о чём анализ предупреждает
+FEW_OPERATIONS = 20  # если меньше, обычное поведение счетов не видно, анализ об этом предупреждает
 
 
 @dataclass

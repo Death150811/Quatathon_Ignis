@@ -41,7 +41,7 @@ def alarm_text(alarm: Alarm, case: Case) -> str:
 
 
 def first_alarm(raw: pd.DataFrame, tids: list[str] | tuple[str, ...]) -> Alarm | None:
-    """Первый момент, когда хотя бы одна операция схемы получила 70+. raw — LoadResult.df."""
+    """Первый момент, когда хотя бы одна операция схемы получила 70+. raw: LoadResult.df."""
     times = raw.set_index("transaction_id")["timestamp"]
     ordered = sorted(tids, key=lambda t: (times[t], t))
     for step, tid in enumerate(ordered, 1):

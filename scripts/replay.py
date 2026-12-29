@@ -1,8 +1,8 @@
-"""Проверка «а вживую?»: проигрывает файл операция за операцией и пишет reports/replay.md.
+"""Что было бы вживую: проигрывает файл операция за операцией и пишет docs/replay.md.
 
 В обычном режиме система видит весь файл сразу. Здесь на каждом шаге она видит только прошлое,
 как это было бы в банке. Скрипт отвечает на три вопроса: сколько операций высокого риска заметны
-сразу, сколько — позже, и сколько тревог потом пришлось бы снять.
+сразу, сколько позже, и сколько тревог потом пришлось бы снять.
 
 Запуск:  python scripts/replay.py [файл.csv]   (несколько минут на файл из 1000 операций)
 """
@@ -61,8 +61,8 @@ def main() -> int:
     lines = [
         "# Если смотреть вживую\n",
         f"Файл `{path.name}` проигран заново: на каждой из {len(raw)} операций система видела "
-        "только прошлое. Разметки в файле нет, поэтому это проверка скорости и устойчивости "
-        "сигналов, а не их правильности.\n",
+        "только прошлое. Разметки в файле нет, поэтому здесь видно, насколько сигнал быстрый и "
+        "устойчивый, а насколько он верный, проверить нельзя.\n",
         "| что измерено | операций |", "|---|---:|",
         f"| высокий риск по всему файлу | {len(high)} |",
         f"| из них отмечены в тот же момент, когда операция прошла | {len(at_once)} |",
@@ -81,11 +81,11 @@ def main() -> int:
         moment = min(first[tid] for tid in case.tids if tid in first)
         step = sum(table.loc[tid, "timestamp"] <= moment for tid in case.tids)
         early += moment < case.end
-        left = duration((case.end - moment).total_seconds() / 60) if moment < case.end else "—"
+        left = duration((case.end - moment).total_seconds() / 60) if moment < case.end else "нет"
         lines.append(f"| {case.number} | {case.title} | {len(case.tids)} | {step} | {left} |")
     lines.append(f"\nСигнал появился раньше последнего перевода в **{early} из {several}** дел.\n")
 
-    target = ROOT / "reports" / "replay.md"
+    target = ROOT / "docs" / "replay.md"
     target.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print("\n".join(lines))
     return 0

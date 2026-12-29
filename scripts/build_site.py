@@ -39,7 +39,7 @@ METHOD_SECTIONS = {
 
 
 def engine_files():
-    """Пары «путь на диске — путь в архиве»."""
+    """Пары: путь на диске и путь в архиве."""
     for path in sorted((ROOT / "trace_lite").glob("*.py")):
         if path.name not in APP_ONLY:
             yield path, f"trace_lite/{path.name}"
@@ -104,9 +104,9 @@ def markdown_tables(text: str) -> list[list[list[str]]]:
 
 
 def checks() -> dict:
-    """Цифры проверок — из отчётов, а не вписанные руками."""
-    benchmark = (ROOT / "reports" / "benchmark.md").read_text(encoding="utf-8")
-    replay = (ROOT / "reports" / "replay.md").read_text(encoding="utf-8")
+    """Цифры проверок берутся из отчётов."""
+    benchmark = (ROOT / "docs" / "benchmark.md").read_text(encoding="utf-8")
+    replay = (ROOT / "docs" / "replay.md").read_text(encoding="utf-8")
     recall, false_alarms, precision = re.findall(r"\*\*([\d.]+)%\*\*", benchmark)[:3]
     files, operations = re.search(r"Наборов: (\d+), операций: (\d+)", benchmark).groups()
     schemes, honest = markdown_tables(benchmark)[:2]

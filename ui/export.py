@@ -13,7 +13,7 @@ from trace_lite.scoring import HIGH
 from .common import REVIEW_STATUSES, review_list
 
 
-@st.cache_data(max_entries=20, show_spinner="Готовлю отчёт…")
+@st.cache_data(max_entries=20, show_spinner="Готовлю отчёт")
 def cached_pdf(_analysis: Analysis, data_key: str, account: str) -> bytes:
     return account_pdf(_analysis, account)
 
@@ -27,7 +27,7 @@ def render(analysis: Analysis, data_key: str, skipped: int = 0) -> None:
              f"{plural(count, 'строка', 'строки', 'строк')}. Те же оценки, что на экране.")
     if skipped:
         st.warning(f"Строки с ошибками ({skipped}) не получили оценку и в results.csv не входят. "
-                   "Список — в разделе «Данные».")
+                   "Список есть в разделе «Данные».")
     st.download_button("Скачать results.csv",
                        analysis.results().to_csv(index=False, lineterminator="\n"),
                        "results.csv", "text/csv", type="primary", on_click="ignore")
@@ -77,7 +77,7 @@ def marked() -> None:
             # Виджет забывается при уходе из раздела, поэтому начальное значение берём из списка.
             st.session_state.setdefault(f"status_{item}", row["статус"])
             st.session_state.setdefault(f"note_{item}", row["комментарий"])
-            # Запись — в момент ввода: иначе комментарий терялся бы при переходе в другой раздел.
+            # Пишем в момент ввода, иначе комментарий терялся бы при переходе в другой раздел.
             status.selectbox("Статус", REVIEW_STATUSES, key=f"status_{item}",
                              on_change=save, args=(item, "статус", f"status_{item}"))
             note.text_input("Комментарий", key=f"note_{item}",

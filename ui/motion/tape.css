@@ -1,5 +1,5 @@
-/* Лента денег. Цвета — палитра Salt (ui/palette.css), светлый набор. Тёмный экран сайта подменяет их
- * своими значениями --tape-…: такие переменные проходят и внутрь Shadow DOM. */
+/* Лента денег. Цвета из палитры Salt (ui/palette.css), светлый набор. Тёмный экран сайта подменяет их
+ * своими значениями --tape-*: такие переменные проходят и внутрь Shadow DOM. */
 .tape { --panel: var(--tape-panel, #ffffff); --raised: var(--tape-raised, #f5f7f8); --line: var(--tape-line, #d3d5d8);
   --edge: var(--tape-edge, #91959a); --text: var(--tape-text, #292e33); --muted: var(--tape-muted, #5f646a);
   --back: var(--tape-back, #ffffff); --accent: var(--tape-accent, #005ea6); --link: var(--tape-link, #005ea6);

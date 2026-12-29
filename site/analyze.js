@@ -22,7 +22,7 @@ async function start() {
 self.onmessage = async ({data:{id, kind, key}}) => {
   try {
     const call = await (bridge ??= start())
-    if(kind === 'file') self.postMessage({id, progress:'Проверяем строки и рассчитываем риск…'})
+    if(kind === 'file') self.postMessage({id, progress:'Проверяем строки и рассчитываем риск'})
     self.postMessage({id, result:JSON.parse(call(kind, key))})
   } catch(e) {
     console.error(e)

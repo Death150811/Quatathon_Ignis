@@ -16,7 +16,7 @@ SAMPLE = Path(__file__).resolve().parent.parent / "data" / "labelled_demo_synthe
 
 
 def percent(value: float | None) -> str:
-    return "—" if value is None else f"{value:.0%}"
+    return "нет данных" if value is None else f"{value:.0%}"
 
 
 def summary_line(loaded: LoadResult, analysis: Analysis) -> None:
@@ -26,15 +26,16 @@ def summary_line(loaded: LoadResult, analysis: Analysis) -> None:
     quality = evaluate(analysis, loaded.labels)
     st.info(f"В файле есть разметка (колонка `{loaded.label_column}`): точность (precision) "
             f"{percent(quality.precision)}, найдено (recall) {percent(quality.recall)}. "
-            "Ошибки и пропуски — в разделе «Методология».", icon=":material/target:")
+            "Ошибки и пропуски смотрите в разделе «Методология».", icon=":material/target:")
 
 
 def render(loaded: LoadResult, analysis: Analysis) -> None:
     st.subheader("Качество правил на этом файле")
     if not loaded.labels:
-        st.markdown("В этом файле нет разметки, поэтому точность и полнота неизвестны. Если в CSV "
-                    "есть колонка `is_suspicious`, `is_fraud` или `label` (1 — подозрительная), "
-                    "здесь появится измерение точности. Сами правила эту колонку не видят.")
+        st.markdown("В этом файле нет разметки, поэтому точность и полнота неизвестны. Если в "
+                    "CSV есть колонка `is_suspicious`, `is_fraud` или `label` (1 значит "
+                    "подозрительная), здесь появится измерение точности. Сами правила эту колонку "
+                    "не видят.")
         if SAMPLE.is_file():
             st.button("Открыть размеченный синтетический пример", on_click=_open_sample)
         return

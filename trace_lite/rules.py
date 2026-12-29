@@ -45,7 +45,7 @@ RULES = {
         Rule("below_threshold", "Дробление под порог", 0.75,
              "Суммы чуть ниже круглого порога; сильнее всего, если повторяются за сутки."),
         Rule("transit_in", "Деньги сразу ушли дальше", 0.35,
-             "Получатель вскоре переслал почти всю сумму: обычно за час, новый счёт — за сутки."),
+             "Получатель вскоре переслал почти всю сумму: обычно за час, новый счёт за сутки."),
         Rule("transit", "Транзитный перевод", 0.60,
              "Счёт пересылает только что полученные деньги."),
         Rule("chain", "Цепочка посредников", 0.60,
@@ -58,7 +58,7 @@ RULES = {
         Rule("collector_out", "Вывод собранных денег", 0.75,
              "Счёт переводит дальше почти всё, что получил от многих людей."),
         Rule("cycle", "Круговой перевод", 0.75,
-             "Деньги прошли через других и вернулись отправителю (A→B→C→A).", own=True),
+             "Деньги прошли через других и вернулись отправителю (A > B > C > A).", own=True),
         Rule("split_merge", "Раздробили и собрали", 0.55,
              "Сумму дробят по нескольким счетам, которые отправляют всё на один счёт.", own=True),
         Rule("impossible_travel", "Невозможное перемещение", 0.70,
@@ -171,8 +171,8 @@ def _usual(env: Env, t: Tx) -> tuple[float, int]:
 def _path(chain: Chain) -> str:
     accounts = chain.accounts
     if len(accounts) > 7:
-        accounts = accounts[:3] + ["…"] + accounts[-3:]
-    return " → ".join(accounts)
+        accounts = accounts[:3] + ["..."] + accounts[-3:]
+    return " > ".join(accounts)
 
 
 # --- суммы, получатели, время ------------------------------------------------
@@ -342,7 +342,7 @@ def threshold_rule(env: Env, out: Findings) -> None:
             continue
         text = f"сумма {money(t.amount)} чуть ниже порога {money(th)}"
         if payers > 1 and n == payers:
-            # По одному переводу от разных людей — это может быть и общая оплата поровну.
+            # По одному переводу от разных людей может быть и общая оплата поровну.
             strength *= SHARED_DAMP
             text += f", и столько же за сутки перевели ещё {n - 1} чел."
         elif n > 1:
@@ -633,7 +633,7 @@ def impossible_travel_rule(env: Env, out: Findings) -> None:
             gap = minutes(b.time - a.time)
             text = (f"операция в городе {odd.city} за {gap} мин "
                     f"{'до' if odd is a else 'после'} операции в городе {other.city} "
-                    f"(≈{km:.0f} км): физически не доехать")
+                    f"(около {km:.0f} км): физически не доехать")
             if not physical:
                 text += " (возможен VPN или неточная геолокация)"
             out.add(odd, "impossible_travel", 1.0 if physical else 0.7, text, [other.tid])

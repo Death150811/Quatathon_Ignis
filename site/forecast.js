@@ -34,7 +34,7 @@ async function fillUrgent(){
   }catch(error){if(host.isConnected)host.innerHTML=`<p>${esc(error.message)}</p>`}
 }
 
-// Остановка денег на шкале времени: полоса — где ждали 8 из 10, риска — обычно, точки — как было.
+// Остановка денег на шкале времени: полоса: где ждали 8 из 10, риска: обычно, точки: как было.
 const WAIT_MARKS=[[10,'10 мин'],[30,'30'],[60,'1 ч'],[240,'4 ч'],[720,'12 ч']]
 const waitX=(minute,width)=>8+(Math.log(Math.max(5,Math.min(1000,minute)))-Math.log(5))/Math.log(200)*(width-16)
 const waitAxis=width=>`<svg class="chart" viewBox="0 0 ${width} 16" style="width:100%" role="img" aria-label="Сколько деньги ждали на счёте: от 5 минут до 16 часов">${WAIT_MARKS.map(([m,text])=>`<text x="${waitX(m,width)}" y="12" text-anchor="middle">${text}</text>`).join('')}</svg>`
@@ -46,8 +46,8 @@ function waitScale(move,width=300,labels=true){
     ${move.actual.map(m=>`<circle cx="${x(m)}" cy="24" r="4.5" fill="${m>=move.soonest&&m<=move.latest?'var(--sink)':'var(--high)'}" stroke="var(--panel)" stroke-width="1.5"><title>${mins(m)}</title></circle>`).join('')}</svg>`
 }
 const scaleLegend=()=>`<div class="legend"><span>${dot('var(--middle)')}Прогноз по другим делам</span><span>${dot('var(--sink)')}Как было, попали</span><span>${dot('var(--high)')}Как было, мимо</span></div>`
-const expectation=move=>`<h3>Прогноз</h3>${move?`<p>Следующий перевод обычно уходит через <b>${mins(move.typical)}</b>, в восьми случаях из десяти — от ${mins(move.soonest)} до ${mins(move.latest)}.</p>${waitScale(move)}
-  <p class="register-note">Точки — как было в этом деле: ${move.actual.map(mins).join(', ')}. Прогноз построен по ${amountOf(move.seen,'остановке','остановкам','остановкам')} денег в других делах, это дело он не видел.</p><p style="margin-top:8px"><a href="#forecast">Насколько он точен</a></p>`:
+const expectation=move=>`<h3>Прогноз</h3>${move?`<p>Следующий перевод обычно уходит через <b>${mins(move.typical)}</b>, в восьми случаях из десяти от ${mins(move.soonest)} до ${mins(move.latest)}.</p>${waitScale(move)}
+  <p class="register-note">Точками показано, как было в этом деле: ${move.actual.map(mins).join(', ')}. Прогноз построен по ${amountOf(move.seen,'остановке','остановкам','остановкам')} денег в других делах, это дело он не видел.</p><p style="margin-top:8px"><a href="#forecast">Насколько он точен</a></p>`:
   '<p class="muted">В этом деле деньги не пересылались дальше, или в файле мало похожих случаев. Прогноз не строим.</p>'}`
 
 function reactionResult(){
@@ -76,8 +76,8 @@ function showArrivals(){
   if(!arrived.length){host.innerHTML='<p class="muted">В файле нет дел из нескольких переводов, считать нечего.</p>';return}
   plotBox=page.clientWidth<560?{width:340,left:22,row:44}:{width:760,left:250,row:24}
   host.innerHTML=`<div class="reaction"><div><label>Позвонить через<output id="reaction-out"></output><input type="range" id="reaction-range" min="0" max="180" step="5" value="${reaction}" aria-label="Минут от первого сигнала до звонка"></label>
-    <div class="saved" id="saved" aria-live="polite"></div><div class="fill"><i id="saved-fill"></i></div><p class="register-note">Отсчёт — от первого сигнала: момента, когда система впервые дала бы 70 и выше, видя только прошлые переводы.</p></div>
-    <div class="scroll">${arrivalChart()}<p class="register-note">Точка — перевод на последний счёт дела, размер — сумма. Синяя черта — ваш звонок: красные точки правее неё ещё не случились. Нажмите на дело, чтобы открыть его.</p></div></div>`
+    <div class="saved" id="saved" aria-live="polite"></div><div class="fill"><i id="saved-fill"></i></div><p class="register-note">Время идёт от первого сигнала, когда система впервые дала бы 70 и выше, видя только прошлые переводы.</p></div>
+    <div class="scroll">${arrivalChart()}<p class="register-note">Точка это перевод на последний счёт дела, размер зависит от суммы. Синяя черта показывает ваш звонок: красные точки правее неё ещё не случились. Нажмите на дело, чтобы открыть его.</p></div></div>`
   $('#reaction-range').oninput=e=>{reaction=+e.target.value;reactionResult()}
   reactionResult()
 }
@@ -91,7 +91,7 @@ async function fillArrivals(force=false){
   const file=engine.file,found=[]
   try{
     for(const [i,c] of cases.entries()){
-      if(host.isConnected&&!file.demo)host.innerHTML=waiting(`Проигрываем файл заново: дело ${i+1} из ${cases.length}…`)
+      if(host.isConnected&&!file.demo)host.innerHTML=waiting(`Проигрываем файл заново: дело ${i+1} из ${cases.length}`)
       found.push(...await ask('arrival',c.number))
       if(file!==engine.file||!host.isConnected)return
     }
@@ -99,8 +99,8 @@ async function fillArrivals(force=false){
   }catch(error){if(host.isConnected)host.innerHTML=`<p class="notice warning">${esc(error.message)}</p>`}
 }
 async function forecastPage(){
-  page.innerHTML=`<section class="panel"><h2>Что можно успеть после первого сигнала</h2><p class="subheading" style="margin-bottom:16px">Сдвиньте ползунок: через сколько минут аналитик свяжется с клиентом.</p><div id="reaction">${waiting('Считаем…')}</div></section>
-    <div id="curves">${waiting('Считаем, сколько деньги лежат на счетах…')}</div>`
+  page.innerHTML=`<section class="panel"><h2>Что можно успеть после первого сигнала</h2><p class="subheading" style="margin-bottom:16px">Сдвиньте ползунок: через сколько минут аналитик свяжется с клиентом.</p><div id="reaction">${waiting('Считаем')}</div></section>
+    <div id="curves">${waiting('Считаем, сколько деньги лежат на счетах')}</div>`
   fillArrivals()
   const host=$('#curves'),narrow=page.clientWidth<560
   try{

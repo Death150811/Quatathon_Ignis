@@ -62,7 +62,7 @@ function parse(text,file,words){
   if(dates.length){
     dates.sort((a,b)=>a[0]-b[0]||a[1]-b[1])
     const first=dates[0],last=dates.at(-1);got.dates=[first,last]
-    say(`${two(first[1])}.${two(first[0])}`+(first+''!==last+''?` – ${two(last[1])}.${two(last[0])}`:''))
+    say(`${two(first[1])}.${two(first[0])}`+(first+''!==last+''?` - ${two(last[1])}.${two(last[0])}`:''))
   }
   // Суммы
   let low=null,high=null
@@ -101,7 +101,7 @@ function decide(got,file){
   }
   if(got.accounts.length&&!filters.length){
     const a=file.byAcc.get(got.accounts[0][0])
-    return answer('account',`${a.account}: оценка ${a.risk_score}, роль — ${a.role.toLowerCase()}. Получено ${money(a.received_sum)}, отправлено ${money(a.sent_sum)}.`,['счёт '+a.account],[a.account],['why','money','check','innocent'].includes(asked)?asked:'why')
+    return answer('account',`${a.account}: оценка ${a.risk_score}, роль ${a.role.toLowerCase()}. Получено ${money(a.received_sum)}, отправлено ${money(a.sent_sum)}.`,['счёт '+a.account],[a.account],['why','money','check','innocent'].includes(asked)?asked:'why')
   }
   if(['forecast','method','help'].includes(asked)&&!filters.length)return answer(asked)
   if(got.kind||!filters.length&&!got.role&&(got.cases||['start','check'].includes(asked))){

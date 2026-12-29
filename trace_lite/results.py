@@ -10,7 +10,7 @@ COLUMNS = ["transaction_id", "risk_score"]
 
 
 def check_results(path: str | Path, expected_ids) -> list[str]:
-    """Возвращает список нарушений; пустой список — файл в порядке."""
+    """Возвращает список нарушений; пустой список значит, что файл в порядке."""
     path = Path(path)
     if not path.is_file():
         return [f"нет файла {path.name}"]

@@ -29,7 +29,7 @@ def test_every_question_is_answered_for_every_account(real):
 def test_answer_about_risk_cites_operations(real):
     account = flagged(real)[0]
     text = "\n".join(answer(real, account, "why"))
-    assert re.search(r"\[T\d+\]", text) and "не вывод о виновности" in text
+    assert re.search(r"\[T\d+\]", text) and "О вине она не говорит" in text
 
 
 def test_request_has_no_account_numbers_and_no_cities(real):

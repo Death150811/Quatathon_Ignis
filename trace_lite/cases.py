@@ -1,8 +1,8 @@
 """Дела для аналитика: операции высокого риска, связанные в одну историю.
 
 Операции с оценкой 70+ объединяются, если правило связало их друг с другом (звенья
-цепочки, взносы и вывод сбора, серия переводов и т. д.). Одно дело — одна схема,
-которую человек проверяет целиком, а не по одной строке.
+цепочки, взносы и вывод сбора, серия переводов и т. д.). Одно дело это одна схема,
+которую человек проверяет целиком.
 """
 
 from __future__ import annotations
@@ -78,15 +78,15 @@ class Case:
         if self.kind not in ("chain", "cycle"):
             return ""
         path = self.accounts + (self.accounts[:1] if self.kind == "cycle" else ())
-        return " → ".join(path) if len(path) <= 7 else ""
+        return " > ".join(path) if len(path) <= 7 else ""
 
     @property
     def label(self) -> str:
-        return f"{self.number}. {self.title} · {money(self.amount)} · {self.start:%d.%m}"
+        return f"{self.number}. {self.title}, {money(self.amount)}, {self.start:%d.%m}"
 
 
 def duration(minutes: float) -> str:
-    minutes = max(1, int(minutes))  # целые минуты вниз — так же считают и сами правила
+    minutes = max(1, int(minutes))  # вниз до целых минут, как и в правилах
     if minutes < 90:
         return f"{minutes} мин"
     hours, rest = divmod(minutes, 60)
@@ -110,7 +110,7 @@ def _whole_scheme(analysis: Analysis, kind: str, tids: list[str]) -> list[str]:
     """Сбор и раздача состоят и из операций с оценкой ниже 70: без них «перевели 0 человек»."""
     wanted = {"collector": ("collector_out",), "series": ("burst", "drain"),
               "gathering": ("collector_in",)}.get(kind, ())
-    if kind == "chain" and len(tids) == 1:  # одна операция — ещё не цепочка
+    if kind == "chain" and len(tids) == 1:  # одна операция ещё не цепочка
         wanted = ("chain", "transit", "transit_in")
     related = [other for tid in tids for signal in analysis.signals[tid]
                if signal.rule in wanted for other in signal.related]
@@ -156,7 +156,7 @@ def _describe(analysis: Analysis, kind: str, ops: pd.DataFrame, amount: float,
         return (f"{sender} за {span} разослал {money(amount)} "
                 f"{_count(receivers, 'получателю', 'получателям', 'получателям')}", sender)
     if kind == "threshold" and len(ops) == 1:
-        return (f"{first['sender_account']} перевёл {money(amount)} — чуть ниже круглой суммы",
+        return (f"{first['sender_account']} перевёл {money(amount)}, чуть ниже круглой суммы",
                 first["sender_account"])
     if kind == "threshold":
         return (f"{_count(len(ops), 'перевод', 'перевода', 'переводов')} чуть ниже круглой "
@@ -164,7 +164,7 @@ def _describe(analysis: Analysis, kind: str, ops: pd.DataFrame, amount: float,
     if kind == "travel":
         return (f"{first['sender_account']}: платёж {money(amount)} в городе {first['city']}, "
                 "куда за это время не добраться", first["sender_account"])
-    return (f"{first['sender_account']} → {first['receiver_account']}: {money(amount)}",
+    return (f"{first['sender_account']} > {first['receiver_account']}: {money(amount)}",
             first["sender_account"])
 
 
@@ -225,7 +225,7 @@ def _build_cases(analysis: Analysis) -> list[Case]:
         else:
             amount = float(ops["amount"].sum())
         summary, start_account = _describe(analysis, kind, ops, amount, accounts)
-        # Объяснение — от самой схемы; у одиночных операций — от самого весомого признака.
+        # Объяснение берём от самой схемы, у одиночных операций от самого весомого признака.
         by_weight = sorted(rules, key=lambda r: -RULES[r].weight)
         innocent = next((INNOCENT[r] for r in (*SCHEME_RULE.get(kind, ()), *by_weight)
                          if r in rules and r in INNOCENT),

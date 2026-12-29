@@ -14,7 +14,7 @@ from .common import show_table, transactions_view
 
 
 def render(analysis: Analysis, account: str) -> None:
-    st.caption("Ответы собраны из результатов анализа, без интернета. В квадратных скобках — "
+    st.caption("Ответы собраны из результатов анализа, без интернета. В квадратных скобках "
                "номера операций.")
     question = st.pills("Вопрос", list(QUESTIONS), format_func=QUESTIONS.get, default="money",
                         key="assistant_question", label_visibility="collapsed") or "money"
@@ -34,7 +34,7 @@ def external(analysis: Analysis, account: str) -> None:
         st.markdown("Наружу уходят только посчитанные признаки и номера операций: без сумм, "
                     "номеров счетов и названий городов. Вместо счетов и городов стоят обозначения "
                     "(SUBJ, CP1, CITY1), настоящие подставляются обратно на вашем компьютере.")
-        st.caption("Ровно это будет отправлено — нажмите, чтобы раскрыть:")
+        st.caption("Вот что будет отправлено, нажмите, чтобы раскрыть:")
         st.json(payload.data, expanded=False)
 
         key = ""
@@ -47,7 +47,7 @@ def external(analysis: Analysis, account: str) -> None:
         answers = st.session_state.setdefault("llm_answers", {})
         if st.button("Отправить в Claude API", key=f"llm_send_{account}",
                      disabled=not (key or os.environ.get("ANTHROPIC_API_KEY"))):
-            with st.spinner("Жду ответ модели…"):
+            with st.spinner("Жду ответ модели"):
                 try:
                     answers[account] = ask(payload, question, key)
                 except LLMUnavailable as error:
@@ -66,10 +66,10 @@ def external(analysis: Analysis, account: str) -> None:
             st.error("Модель сослалась на то, чего не было в запросе: "
                      f"{', '.join(result.unknown)}. Не доверяйте этим утверждениям.")
         if result.cited:
-            st.caption(f"Операции, на которые ссылается ответ ({len(result.cited)}), — все есть "
+            st.caption(f"Операции, на которые ссылается ответ: {len(result.cited)}. Все они есть "
                        "в данных:")
             table = analysis.transactions
             show_table(transactions_view(table[table["transaction_id"].isin(result.cited)]))
         else:
-            st.caption("Ответ не ссылается ни на одну операцию — относитесь к нему с "
+            st.caption("Ответ не ссылается ни на одну операцию, относитесь к нему с "
                        "осторожностью.")

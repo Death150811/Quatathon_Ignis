@@ -1,4 +1,4 @@
-"""Цифры в документах и на экране — те же, что в расчётах, а не вписанные по памяти."""
+"""Цифры в документах и на экране должны совпадать с расчётами."""
 
 import json
 import re
@@ -15,9 +15,9 @@ from trace_lite.scoring import HIGH, MEDIUM, noisy_or, round_score
 
 sys.path.insert(0, str(ROOT / "scripts"))
 
-DOCUMENTS = ("README.md", "reports/methodology.md", "reports/data_analysis.md",
-             "reports/benchmark.md", "reports/replay.md")
-SCREENSHOTS = ROOT / "reports" / "screenshots"
+DOCUMENTS = ("README.md", "docs/methodology.md", "docs/data.md",
+             "docs/benchmark.md", "docs/replay.md")
+SCREENSHOTS = ROOT / "docs" / "img"
 
 
 def plain(text: str) -> str:
@@ -30,7 +30,7 @@ def read(name: str) -> str:
 
 
 def benchmark() -> dict[str, float]:
-    text = read("reports/benchmark.md")
+    text = read("docs/benchmark.md")
     recall, alarms, precision = re.findall(r"\*\*([\d.]+)%\*\*", text)[:3]
     operations = int(re.search(r"операций: (\d+)", text)[1])
     return {"recall": recall, "alarms": alarms, "precision": precision, "operations": operations}
@@ -38,7 +38,7 @@ def benchmark() -> dict[str, float]:
 
 def pdf_pages() -> list[str]:
     pypdf = pytest.importorskip("pypdf")
-    reader = pypdf.PdfReader(ROOT / "reports" / "QUATATHON_REPORT.pdf")
+    reader = pypdf.PdfReader(ROOT / "docs" / "report.pdf")
     return [plain(page.extract_text()) for page in reader.pages]
 
 
@@ -50,7 +50,7 @@ def fired(analysis, rule: str) -> list[str]:
 # --- README и методология -------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name", ["README.md", "reports/methodology.md"])
+@pytest.mark.parametrize("name", ["README.md", "docs/methodology.md"])
 def test_documents_quote_the_benchmark(name):
     numbers, text = benchmark(), read(name).lower()
     assert f"найдено {numbers['recall']}%" in text
@@ -59,7 +59,7 @@ def test_documents_quote_the_benchmark(name):
 
 
 def test_readme_quotes_the_weak_spots():
-    report, text = read("reports/benchmark.md"), read("README.md")
+    report, text = read("docs/benchmark.md"), read("README.md")
     few = re.search(r"сбор всего от трёх отправителей \| (\d+)%", report)[1]
     person = re.search(r"крупный перевод человеку \(долг, машина\) \| ([\d.]+)%", report)[1]
     assert f"от трёх отправителей найден в {few}% случаев" in text
@@ -73,7 +73,7 @@ def test_method_page_quotes_the_benchmark_and_the_replay():
     numbers = benchmark()
     assert CHECKS[0][1] == f"{numbers['recall']}%"
     assert f"{float(numbers['alarms']):.1f}%".replace(".", ",") in CHECKS[0][0]
-    assert f"**{CHECKS[1][1]}** дел" in read("reports/replay.md")
+    assert f"**{CHECKS[1][1]}** дел" in read("docs/replay.md")
 
 
 def test_readme_quotes_the_demo_file(real):
@@ -106,10 +106,10 @@ def test_readme_route_matches_the_analysis(real):
 
 
 def test_methodology_lists_every_rule_with_its_weight(real_loaded):
-    text = (ROOT / "reports" / "methodology.md").read_text(encoding="utf-8")
-    rows = dict(re.findall(r"^\| (?:⭐ )?([^|]+?) \| (0,\d\d) \|", text, re.M))
+    text = (ROOT / "docs" / "methodology.md").read_text(encoding="utf-8")
+    rows = dict(re.findall(r"^\| ([^|]+?)(?: \(свой\))? \| (0,\d\d) \|", text, re.M))
     assert rows == {r.title: f"{r.weight:.2f}".replace(".", ",") for r in RULES.values()}
-    own = {title for title in rows if f"| ⭐ {title} |" in text}
+    own = {title for title in rows if f"| {title} (свой) |" in text}
     assert own == {r.title for r in RULES.values() if r.own}
     assert f"Всего {len(RULES)} признаков, из них {len(own)} собственных" in plain(text)
     assert f"это {money(Context(real_loaded.df).big)}" in plain(text)
@@ -125,13 +125,13 @@ def test_data_analysis_is_fresh(tmp_path, monkeypatch):
     monkeypatch.setattr(analyze_dataset, "TARGET", target)
     monkeypatch.setattr(sys, "argv", ["analyze_dataset.py"])
     assert analyze_dataset.main() == 0
-    committed = (ROOT / "reports" / "data_analysis.md").read_text(encoding="utf-8")
+    committed = (ROOT / "docs" / "data.md").read_text(encoding="utf-8")
     assert target.read_text(encoding="utf-8") == committed, \
         "Отчёт устарел: запустите python scripts/analyze_dataset.py"
 
 
 def test_replay_is_about_the_same_cases(real):
-    text = (ROOT / "reports" / "replay.md").read_text(encoding="utf-8")
+    text = (ROOT / "docs" / "replay.md").read_text(encoding="utf-8")
     high = int((real.transactions["risk_score"] >= HIGH).sum())
     assert f"| высокий риск по всему файлу | {high} |" in text
     rows = re.findall(r"^\| (\d+) \| ([^|]+) \| (\d+) \| \d+ \|", text, re.M)
@@ -172,7 +172,7 @@ def test_pdf_numbers_match_the_analysis(real):
 
 
 def test_screenshots_exist_and_none_is_forgotten():
-    used = set(re.findall(r"reports/screenshots/([\w.-]+)",
+    used = set(re.findall(r"docs/img/([\w.-]+)",
                           (ROOT / "README.md").read_text(encoding="utf-8")))
     script = (ROOT / "scripts" / "build_report.py").read_text(encoding="utf-8")
     used |= set(re.findall(r'shot\("([\w.-]+)"', script))
@@ -193,10 +193,10 @@ def test_documents_do_not_accuse(name):
     for phrase in ("обнаружили мошен", "обнаружено мошен", "нашли мошен", "выявили мошен",
                    "мошенник", "преступник"):
         assert phrase not in text, phrase
-    assert "виновен" not in text.replace("«виновен»", "")
+    assert "виновен" not in re.sub('["«]виновен["»]', "", text)
 
 
-@pytest.mark.parametrize("name", ["README.md", "reports/methodology.md"])
+@pytest.mark.parametrize("name", ["README.md", "docs/methodology.md"])
 def test_documents_quote_the_forecast(name, real):
     from trace_lite.forecast import Arrival, not_arrived, overview, still_there
 

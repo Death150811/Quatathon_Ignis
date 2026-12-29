@@ -14,7 +14,7 @@ MAX_NODES = 60
 
 
 def build_graph(transactions: pd.DataFrame, accounts: pd.DataFrame | None = None) -> nx.DiGraph:
-    """Узлы — счета, стрелки — переводы (несколько переводов пары объединены)."""
+    """Узлы это счета, стрелки это переводы (несколько переводов пары объединены)."""
     graph = nx.DiGraph()
     ordered = transactions.sort_values(["timestamp", "transaction_id"])
     for row in ordered.itertuples(index=False):
@@ -41,7 +41,7 @@ def build_graph(transactions: pd.DataFrame, accounts: pd.DataFrame | None = None
 
 def neighborhood(graph: nx.DiGraph, account: str, hops: int = 1,
                  max_nodes: int = MAX_NODES, everything: bool = False) -> tuple[nx.DiGraph, int]:
-    """Соседи счёта на 1–2 шага в обе стороны.
+    """Соседи счёта на 1-2 шага в обе стороны.
 
     Первый шаг показывается полностью. На втором шаге по умолчанию остаются только
     подозрительные связи (средний и высокий риск), иначе граф превращается в клубок;
@@ -113,8 +113,8 @@ def money_flow_layout(graph: nx.DiGraph, focus: str) -> dict[str, tuple[float, f
                       key=lambda n: (-graph.nodes[n].get("score", 0), n))
         _spread(near, float(direction), positions)
 
-    # Второй шаг ставится по направлению денег: кто переводил соседу — левее него,
-    # кому переводил сосед — правее.
+    # Второй шаг ставится по направлению денег: кто переводил соседу, левее него,
+    # кому переводил сосед, правее.
     far: dict[int, list[tuple[float, str]]] = {-1: [], 1: []}
     for node in graph.nodes:
         if node in positions:
@@ -135,7 +135,7 @@ def money_flow_layout(graph: nx.DiGraph, focus: str) -> dict[str, tuple[float, f
 
 def route_layout(graph: nx.DiGraph, route: list[str],
                  closed: bool = False) -> dict[str, tuple[float, float]]:
-    """Маршрут — линией слева направо (круг — по кругу), соседи каждого счёта — веером рядом."""
+    """Маршрут идёт линией слева направо (круг по кругу), соседи каждого счёта веером рядом."""
     count = len(route)
     if closed:
         angles = [pi - 2 * pi * i / count for i in range(count)]
@@ -187,7 +187,7 @@ def flow_layout(graph: nx.DiGraph) -> dict[str, tuple[float, float]]:
 
 
 def web_layout(graph: nx.DiGraph) -> dict[str, tuple[float, float]]:
-    """Сетевая раскладка (Камада — Каваи): держит узлы на расстоянии друг от друга."""
+    """Сетевая раскладка (Камада-Каваи): держит узлы на расстоянии друг от друга."""
     if not graph.nodes:
         return {}
     try:

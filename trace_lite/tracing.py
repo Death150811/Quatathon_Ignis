@@ -45,7 +45,7 @@ def trace_money(analysis: Analysis, tids: list[str] | tuple[str, ...],
     table = analysis.transactions.sort_values(["timestamp", "transaction_id"])
     origin = set(tids)
     begin = table[table["transaction_id"].isin(origin)]["timestamp"]
-    # «Сейчас» — не позже последней операции в файле: дальше данных нет.
+    # «Сейчас» не позже последней операции в файле, дальше данных нет.
     until = min(begin.max() + horizon, table["timestamp"].max())
     window = table[(table["timestamp"] >= begin.min()) & (table["timestamp"] <= until)]
 

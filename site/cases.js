@@ -1,5 +1,5 @@
 'use strict'
-// Раздел «Дела»: одна схема целиком — что случилось, почему это важно, что проверить, где деньги.
+// Раздел «Дела»: одна схема целиком. Что случилось, почему это важно, что проверить, где деньги.
 // Здесь же «лента денег», ответы о счёте и список «похоже на тревогу, но не отмечено».
 const REPLAY_AT_ONCE=2000 // на файлах побольше проигрывание запускается кнопкой, как в приложении
 const REPLAY_MOVES=15 // длинное дело считается до минуты и держит поток Python: тоже по кнопке
@@ -14,11 +14,11 @@ const amountOf=(n,one,few,many)=>fmt(n)+' '+plural(n,one,few,many)
 const operations=n=>amountOf(n,'операция','операции','операций')
 const accountsWord=n=>amountOf(n,'счёт','счёта','счетов')
 const transfers=n=>amountOf(n,'перевод','перевода','переводов')
-const percent=v=>v==null?'—':Math.round(v*100)+'%'
+const percent=v=>v==null?'нет данных':Math.round(v*100)+'%'
 const shortDate=v=>date(v).slice(0,5)
 const waiting=text=>`<p class="waiting" role="status"><i></i><span>${text}</span></p>`
 const caseOf=test=>d.cases.find(test)
-// Номера операций в квадратных скобках становятся ссылками, остальной текст — просто текст.
+// Номера операций в квадратных скобках становятся ссылками, остальной текст остаётся текстом.
 const withOperations=text=>String(text).split(/\[([^[\]]+)\]/).map((part,i)=>i%2?byId.has(part)?link('tx',part):esc('['+part+']'):esc(part)).join('')
 
 // --- Анимации --------------------------------------------------------------------------------
@@ -69,7 +69,7 @@ function casesPage(number){
   if(number)return casePage(caseOf(c=>c.number===+number))
   const total=count(d.cases),links=d.cases.filter(c=>c.tids.length>1).length
   const kinds=unique(d.cases.map(c=>c.kind))
-  page.innerHTML=`<section class="section-stats">${stat('Дел для проверки',fmt(d.cases.length),'Одно дело — одна схема')}${stat('Денег в делах',money(total),'Пересылки не считаются дважды')}${stat('Схем из нескольких переводов',fmt(links),'Остальные — одиночные переводы')}</section>
+  page.innerHTML=`<section class="section-stats">${stat('Дел для проверки',fmt(d.cases.length),'Одна схема в каждом')}${stat('Денег в делах',money(total),'Пересылки не считаются дважды')}${stat('Схем из нескольких переводов',fmt(links),'Остальные из одного перевода')}</section>
     <section class="register"><div class="filter-bar"><label class="search-field"><span>Поиск</span><input type="search" id="q" placeholder="Номер счёта или операции" value="${esc(caseFilter.q)}"></label>
     <label>Вид схемы<select id="kind">${option('','Все виды')}${kinds.map(k=>option(k,content.kinds[k])).join('')}</select></label></div><div id="grid"></div></section>`
   $('#kind').value=kinds.includes(caseFilter.kind)?caseFilter.kind:''
@@ -96,10 +96,10 @@ function casePage(c){
   <div class="desk-main">
     <div class="desk-head"><div><h2>${esc(c.summary)}</h2><p>Дело ${c.number}, ${esc(c.title[0].toLowerCase()+c.title.slice(1))}. ${time(c.start)}${c.span?', длилось '+c.span:''}. ${operations(c.tids.length)}, ${accountsWord(c.accounts.length)}.</p></div>
       <div class="row"><a class="button bin-nav" href="#cases" aria-label="Все дела">${icon('cases')}</a>${step(d.cases[c.number-2],'Предыдущее дело','prev')}${step(d.cases[c.number],'Следующее дело','next')}</div></div>
-    <div id="tape">${waiting('Собираем переводы дела…')}</div>
+    <div id="tape">${waiting('Собираем переводы дела')}</div>
     <div id="alarm"></div><p class="tape-note"></p>
     <div id="wallets">${walletNote(c.accounts)}</div>
-    <section class="register" id="money">${detailHead('Где деньги сейчас')}${waiting('Следим за деньгами по следующим переводам…')}</section>
+    <section class="register" id="money">${detailHead('Где деньги сейчас')}${waiting('Следим за деньгами по следующим переводам')}</section>
     <section class="register">${detailHead(`Операции дела, ${c.tids.length}`)}${table(c.tids.slice(0,200).map(k=>byId.get(k)),csvCols)}${c.tids.length>200?`<p class="register-note">Показаны первые 200 операций из ${fmt(c.tids.length)}.</p>`:''}</section>
   </div>
   <aside class="inspector" aria-label="Свойства дела">
@@ -107,7 +107,7 @@ function casePage(c){
     <section><h3>Почему обратить внимание</h3>${list(c.why)}</section>
     <section><h3>Что проверить</h3><p>${esc(c.check)}</p><div class="row">${btn('account','Счёт '+esc(c.start_account),c.start_account)}${btn('showGraph','На графе',c.start_account)}</div></section>
     <section><h3>Возможное обычное объяснение</h3><p>${esc(c.innocent[0].toUpperCase()+c.innocent.slice(1))}.</p></section>
-    <section id="expect"><h3>Прогноз</h3>${waiting('Сравниваем с другими делами…')}</section>
+    <section id="expect"><h3>Прогноз</h3>${waiting('Сравниваем с другими делами')}</section>
   </aside></div>`
   const bin=$('.bin'),mark=$('.bin-item.is-current');bin.scrollTop=mark.offsetTop-bin.clientHeight/2
   fillCase(c)
@@ -142,14 +142,14 @@ async function fillCase(c){
 }
 const drawTape=(host,view,alarm,options)=>showMotion(host,'tape',alarm?.flag?{...view.tape,alarm:alarm.flag}:view.tape,{onAccount:id=>account(id),...options})
 function tapeNote(view,alarm){
-  $('.tape-note').textContent='Полоса — деньги лежат на счёте, лента — переходят на другой счёт, толщина — сумма, цвет — роль счёта. Долгие паузы сжаты. Синий курсор можно тянуть; пробел — пуск, J и L — предыдущий и следующий перевод.'
+  $('.tape-note').textContent='Полоса: деньги лежат на счёте. Лента: переходят на другой счёт. Чем толще, тем больше сумма, цвет зависит от роли счёта. Долгие паузы сжаты. Синий курсор можно тянуть, пробел запускает показ, J и L листают переводы.'
     +(view.cut?' '+view.cut:'')
-    +(alarm?' Первый сигнал найден честно: файл проигран заново, и на каждом шаге оценки считались только по операциям, которые уже случились.':'')
+    +(alarm?' Чтобы найти первый сигнал, файл проигран заново: на каждом шаге оценки считались только по операциям, которые уже случились.':'')
 }
 const showAlarm=alarm=>{$('#alarm').innerHTML=`<p class="alarm-note">${icon('flag')}<span><b>Если бы смотрели вживую.</b> ${esc(alarm.text)}</span></p>`}
 async function replayCase(c){
   const place=$('#alarm'),host=$('#tape')
-  place.innerHTML=waiting('Проигрываем файл заново, операция за операцией: на каком переводе появился бы сигнал…')
+  place.innerHTML=waiting('Проигрываем файл заново, операция за операцией: на каком переводе появился бы сигнал')
   try{
     const view=await ask('case',c.number),alarm=await ask('alarm',c.number)
     if(!place.isConnected)return
@@ -165,13 +165,13 @@ async function replayCase(c){
 function moneyNow(view){
   return `${detailHead('Где деньги сейчас')}<p>В схему вошло <b>${money(view.start)}</b>. Лента выше кончается последним переводом дела, а здесь учтены и следующие траты. Вот где эти деньги по оценке к ${shortDate(view.until)} ${view.until.slice(11,16)}:</p>
   <div class="scroll"><table><thead><tr><th>Счёт</th><th class="num">Сколько там</th><th>Доля</th><th>Риск счёта</th><th>Роль</th></tr></thead><tbody>${view.holders.map(h=>`<tr data-act="account" data-id="${esc(h.account)}"><td>${link('account',h.account)}</td><td class="num">${money(Math.round(h.amount))}</td><td><span class="share"><i style="width:${Math.min(100,h.share*100)}%"></i></span>${percent(h.share)}</td><td>${badge(h.risk)}</td><td>${esc(h.role)}</td></tr>`).join('')}</tbody></table></div>
-  <div class="register-note">${view.rest>=1?`<p>Ещё ${money(Math.round(view.rest))} (${percent(view.rest/view.start)}) разошлись мелкими тратами: меньше 1% на каждом счёте.</p>`:''}<p>Это оценка, а не остаток на счёте: остатков в файле нет. Считаем, что пришедшие деньги тратятся первыми, и смотрим не дальше 72 часов.</p></div>
-  ${view.later.length?`<details class="later"><summary>Куда тратили дальше · ${transfers(view.later.length)}</summary><div class="scroll"><table><thead><tr><th>Операция</th><th>Время</th><th>Откуда</th><th>Куда</th><th class="num">Из отслеживаемых</th></tr></thead><tbody>${view.later.map(f=>`<tr><td>${link('tx',f.tid)}</td><td>${time(f.time)}</td><td>${link('account',f.sender)}</td><td>${link('account',f.receiver)}</td><td class="num">${money(Math.round(f.amount))}</td></tr>`).join('')}</tbody></table></div></details>`:''}`
+  <div class="register-note">${view.rest>=1?`<p>Ещё ${money(Math.round(view.rest))} (${percent(view.rest/view.start)}) разошлись мелкими тратами: меньше 1% на каждом счёте.</p>`:''}<p>Цифры примерные, остатков на счетах в файле нет. Считаем, что пришедшие деньги тратятся первыми, и смотрим не дальше 72 часов.</p></div>
+  ${view.later.length?`<details class="later"><summary>Куда тратили дальше: ${transfers(view.later.length)}</summary><div class="scroll"><table><thead><tr><th>Операция</th><th>Время</th><th>Откуда</th><th>Куда</th><th class="num">Из отслеживаемых</th></tr></thead><tbody>${view.later.map(f=>`<tr><td>${link('tx',f.tid)}</td><td>${time(f.time)}</td><td>${link('account',f.sender)}</td><td>${link('account',f.receiver)}</td><td class="num">${money(Math.round(f.amount))}</td></tr>`).join('')}</tbody></table></div></details>`:''}`
 }
 
 // --- Вопросы о счёте -------------------------------------------------------------------------
 const questionsTab=()=>`<div class="questions" role="group" aria-label="Вопрос о счёте">${Object.entries(d.questions).map(([key,text])=>`<button data-act="question" data-id="${key}" aria-pressed="${key===question}">${esc(text)}</button>`).join('')}</div>
-  <div id="answer" aria-live="polite">${waiting('Собираем ответ…')}</div><p class="detail-footnote">Ответы собраны из результатов анализа на этом устройстве, без интернета и без языковой модели. Номера операций можно открыть.</p>`
+  <div id="answer" aria-live="polite">${waiting('Собираем ответ')}</div><p class="detail-footnote">Ответы собраны из результатов анализа на этом устройстве, без интернета и без языковой модели. Номера операций можно открыть.</p>`
 const checkList=items=>`<ul class="check-list">${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`
 async function showAdvice(id){
   const place=$('#checks'),box=$('#excuses')

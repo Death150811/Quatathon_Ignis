@@ -1,4 +1,4 @@
-"""Разбор набора данных и диагностика правил -> reports/data_analysis.md.
+"""Разбор файла с переводами, результат в docs/data.md.
 
 Все числа в отчёте считаются этим скриптом из файла; вручную ничего не вписано.
 Запуск:  python scripts/analyze_dataset.py [путь_к_transactions.csv]
@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from datetime import timedelta
 from pathlib import Path
@@ -23,7 +24,7 @@ from trace_lite.network import build_graph  # noqa: E402
 from trace_lite.scoring import HIGH, MEDIUM, has_behaviour, noisy_or, round_score  # noqa: E402
 from trace_lite.summary import by_age, by_channel, by_city, by_hour, file_facts  # noqa: E402
 
-TARGET = ROOT / "reports" / "data_analysis.md"
+TARGET = ROOT / "docs" / "data.md"
 
 
 def table(headers: list, rows: list[list]) -> str:
@@ -34,7 +35,7 @@ def table(headers: list, rows: list[list]) -> str:
 
 def short(ids, limit: int = 12) -> str:
     ids = sorted(ids)
-    return ", ".join(ids[:limit]) + (f" … (всего {len(ids)})" if len(ids) > limit else "")
+    return ", ".join(ids[:limit]) + (f" и другие, всего {len(ids)}" if len(ids) > limit else "")
 
 
 def scores_of(analysis: Analysis) -> dict[str, int]:
@@ -98,16 +99,16 @@ def contents(source: Path, loaded: LoadResult, analysis: Analysis) -> list[str]:
     senders, receivers = set(t["sender_account"]), set(t["receiver_account"])
     amounts = t["amount"]
     out = [
-        "# Разбор данных и диагностика правил\n",
+        "# Что внутри файла\n",
         f"Файл: `{source.name}`. Отчёт создаётся командой `python scripts/analyze_dataset.py`.\n",
-        "Разметки мошеннических операций в файле нет, поэтому точность и полнота здесь не "
-        "считаются. Всё ниже описывает статистические аномалии, а не доказанное мошенничество.\n",
+        "Разметки мошеннических операций в файле нет, поэтому точность и полноту здесь не "
+        "считаем. Ниже описаны статистические отклонения, мошенничество они не доказывают.\n",
         "## 1. Что лежит в файле\n",
         table(["показатель", "значение"], [
             ["операций", facts["operations"]],
             ["строк с ошибками", len(loaded.skipped)],
             ["повторов transaction_id", int(t["transaction_id"].duplicated().sum())],
-            ["период", f"{facts['start']:%d.%m.%Y %H:%M} – {facts['end']:%d.%m.%Y %H:%M}"],
+            ["период", f"{facts['start']:%d.%m.%Y %H:%M} - {facts['end']:%d.%m.%Y %H:%M}"],
             ["счетов всего / отправителей / получателей",
              f"{facts['accounts']} / {facts['senders']} / {facts['receivers']}"],
             ["только получают / только отправляют",
@@ -117,13 +118,13 @@ def contents(source: Path, loaded: LoadResult, analysis: Analysis) -> list[str]:
             ["минимум / максимум", f"{money(amounts.min())} / {money(amounts.max())}"],
             ["перцентили 25 / 75 / 90 / 97",
              " / ".join(money(amounts.quantile(q)) for q in (0.25, 0.75, 0.9, 0.97))],
-            ["ночные операции (00:00–05:59)", int((t["timestamp"].dt.hour < 6).sum())],
+            ["ночные операции (00:00-05:59)", int((t["timestamp"].dt.hour < 6).sum())],
         ]),
         "### Канал, город, возраст счёта, час\n",
-        "Те же сводки показывают приложение и сайт. Столбец «70+» — сколько операций получили "
-        "высокую оценку. Это следствие найденных схем, а не причина: канал сам риска не "
-        "добавляет (он только меняет силу «невозможного перемещения»), а город и возраст счёта "
-        "без необычного поведения высокого риска не дают.\n",
+        "Те же сводки показывают приложение и сайт. В столбце 70+ видно, сколько операций "
+        "получили высокую оценку. Сам канал риска не добавляет, он только меняет силу "
+        "«невозможного перемещения». Город и возраст счёта без необычного поведения высокого "
+        "риска не дают.\n",
     ]
     for name, summary in (("канал", by_channel), ("город", by_city),
                           ("возраст счёта отправителя", by_age)):
@@ -149,8 +150,8 @@ def behaviour(analysis: Analysis) -> list[str]:
         f"{per_sender.max()}. Счетов с одним-двумя исходящими переводами: "
         f"{(per_sender <= 2).sum()}. Их «обычная сумма» ненадёжна, поэтому для них берётся медиана "
         "по всему файлу.\n",
-        f"Медианная доля операций счёта из одного города: {home.median():.0%}. Город — устойчивая "
-        "характеристика счёта, поэтому резкая смена города заметна.\n",
+        f"Медианная доля операций счёта из одного города: {home.median():.0%}. Люди обычно "
+        "платят в своём городе, поэтому резкая смена города заметна.\n",
     ]
 
 
@@ -168,7 +169,7 @@ def network(analysis: Analysis) -> list[str]:
         "## 3. Граф переводов\n",
         table(["метрика", "значение"], [
             ["узлов (счетов)", graph.number_of_nodes()],
-            ["рёбер (пар отправитель–получатель)", graph.number_of_edges()],
+            ["рёбер (пар отправитель-получатель)", graph.number_of_edges()],
             ["плотность", f"{nx.density(graph):.4f}"],
             ["компонент слабой связности", nx.number_weakly_connected_components(graph)],
             ["компонент сильной связности из 2+ счетов", len(strong)],
@@ -187,7 +188,7 @@ def network(analysis: Analysis) -> list[str]:
         ("доля кратчайших путей через счёт (betweenness)",
          top(nx.betweenness_centrality(graph).items())),
     ):
-        out += [f"**Первые десять: {title}**\n",
+        out += [f"Первые десять: {title}.\n",
                 table(["счёт", "значение", "риск счёта", "торговый?"], [
                     [a, f"{v:.3f}" if isinstance(v, float) else v, risk[a],
                      "да" if a in analysis.merchants else ""] for a, v in ranking])]
@@ -209,9 +210,9 @@ def own_features(ctx: Context, analysis: Analysis) -> list[str]:
                      sum(score[x] >= HIGH > without[x] for x in found),
                      sum(without[x] < MEDIUM for x in found)])
     mutual = reciprocal(ctx)
-    for name, ids in (("Взаимные переводы A↔B за сутки (отклонён)", mutual),
+    for name, ids in (("Взаимные переводы двух счетов за сутки (отклонён)", mutual),
                       ("Крупный перевод через новый канал (отклонён)", channel_switch(ctx))):
-        rows.append([name, len(ids), sum(score[x] >= HIGH for x in ids), "—", "—"])
+        rows.append([name, len(ids), sum(score[x] >= HIGH for x in ids), "", ""])
 
     travel = hits["impossible_travel"]
     hidden = [x for x in travel if score_without(analysis, x, "impossible_travel") < MEDIUM]
@@ -224,9 +225,9 @@ def own_features(ctx: Context, analysis: Analysis) -> list[str]:
         "Для каждого кандидата: сколько операций он отмечает и что изменится, если его убрать.\n",
         table(["кандидат", "отмечает", "из них 70+", "70+ только благодаря ему",
                f"без него были бы ниже {MEDIUM}"], rows),
-        "**Почему главный — невозможное перемещение.** Без него операции "
-        f"{short(hidden) or '—'} не попали бы даже в средний риск: суммы небольшие"
-        + (f" ({money(amounts.min())} – {money(amounts.max())})" if len(amounts) else "")
+        "Главным выбрали невозможное перемещение. Без него операции "
+        f"{short(hidden) or 'из этого файла'} не попали бы даже в средний риск: суммы небольшие"
+        + (f" ({money(amounts.min())} - {money(amounts.max())})" if len(amounts) else "")
         + ("" if linked else ", ни серии, ни цепочки в них нет")
         + ". Круги и «раздробили и собрали» чаще подтверждают и объясняют то, что уже заметно по "
         "суммам и пересылкам.\n",
@@ -235,7 +236,7 @@ def own_features(ctx: Context, analysis: Analysis) -> list[str]:
          "Взаимные переводы отклонены: это пересекается с кругами и обычными займами. ")
         + "Смена канала отклонена: канал не должен быть основанием для риска, а люди меняют "
         "его свободно.\n",
-        "**Этическое ограничение.** Признак опирается на город, поэтому без признака поведения "
+        "Есть и ограничение. Признак опирается на город, поэтому без признака поведения "
         f"оценка не поднимается выше {HIGH - 1}. Под ограничение попали: "
         f"{short(capped) or 'нет таких операций'}.\n",
     ]
@@ -248,9 +249,9 @@ def outcome(analysis: Analysis, cases: list[Case]) -> list[str]:
     groups = high_by_kind(analysis, cases)
     return [
         "## 5. Что получилось\n",
-        table(["оценка", *[f"{a}–{b}" if a != b else a for a, b in bins]],
+        table(["оценка", *[f"{a}-{b}" if a != b else a for a, b in bins]],
               [["операций", *[int(t["risk_score"].between(a, b).sum()) for a, b in bins]]]),
-        f"Операций {HIGH}+: **{(t['risk_score'] >= HIGH).sum()}**, {MEDIUM}–{HIGH - 1}: "
+        f"Операций {HIGH}+: **{(t['risk_score'] >= HIGH).sum()}**, {MEDIUM}-{HIGH - 1}: "
         f"**{t['risk_score'].between(MEDIUM, HIGH - 1).sum()}**, ниже {MEDIUM}: "
         f"**{(t['risk_score'] < MEDIUM).sum()}**. Счетов: высокий риск "
         f"{(accounts['risk_score'] >= HIGH).sum()}, средний "
@@ -268,7 +269,7 @@ def outcome(analysis: Analysis, cases: list[Case]) -> list[str]:
         "целиком. " + _lower_in_cases(cases, score) + "\n",
         "### Цепочки из 3+ переводов и круги\n",
         table(["маршрут", "сумма", "минут", "операции"], [
-            [" → ".join(c.accounts), money(c.amount), int(c.duration.total_seconds() // 60),
+            [" > ".join(c.accounts), money(c.amount), int(c.duration.total_seconds() // 60),
              ", ".join(x.tid for x in c.txs)]
             for c in [c for c in analysis.chains if c.hops >= 3] + analysis.cycles]),
     ]
@@ -285,11 +286,11 @@ def diagnostics(analysis: Analysis) -> list[str]:
         "## 6. Как сработали правила\n",
         table(["правило", "вес", "операций", "доля файла", f"из них {HIGH}+", "средний вклад",
                f"{HIGH}+ только благодаря ему"], [
-            [("⭐ " if r.own else "") + r.title, f"{r.weight:.2f}", r.operations,
+            [r.title + (" (свой)" if r.own else ""), f"{r.weight:.2f}", r.operations,
              f"{r.operations / len(analysis.transactions):.1%}", r.high_risk,
              f"{r.mean_contribution:.2f}", r.high_only_thanks_to_rule]
             for r in rule_statistics(analysis).itertuples()]),
-        "⭐ — собственный признак, которого нет в примерах задания.\n",
+        "Словом «свой» помечены признаки, которых нет в примерах задания.\n",
         f"### Частые сочетания ({HIGH}+)\n",
         table(["сочетание", "операций"], rule_combinations(analysis).values.tolist()),
         "### Какие правила срабатывают вместе (все операции)\n",
@@ -315,7 +316,7 @@ def honest(analysis: Analysis, cases: list[Case]) -> list[str]:
         table(["ситуация", "операций", f"из них {HIGH}+", "наибольшая оценка", "примеры"], [
             [name, len(ids), sum(score[x] >= HIGH for x in ids), max(score[x] for x in ids),
              short(ids, 6)] for name, ids in sorted(noted.items(), key=lambda x: -len(x[1]))]),
-        f"Самые спорные из {HIGH}+ — дела «{TITLES['single']}»: {short(single) or 'нет'}. Это "
+        f"Самые спорные из {HIGH}+ это дела «{TITLES['single']}»: {short(single) or 'нет'}. Там "
         "может быть честная крупная покупка или возврат долга: назначения платежа в файле нет.\n",
         f"Возраст счёта участвует в оценке {len(young)} операций {HIGH}+. Из них без признака "
         f"поведения: {len(alone)}. Это гарантирует код и проверяют тесты.\n",
@@ -332,7 +333,7 @@ def main() -> int:
         *own_features(ctx, analysis), *outcome(analysis, cases), *diagnostics(analysis),
         *honest(analysis, cases),
     ]
-    TARGET.write_text("\n".join(parts), encoding="utf-8", newline="\n")
+    TARGET.write_text(re.sub("[«»]", '"', "\n".join(parts)), encoding="utf-8", newline="\n")
     print(f"Сохранено: {TARGET}")
     return 0
 

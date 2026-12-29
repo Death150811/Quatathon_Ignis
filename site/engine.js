@@ -30,7 +30,7 @@ function stopEngine(reason='Расчёт остановлен.'){
 // Непригодный файл возвращает {error}, и открытым остаётся прежний.
 async function openFile(name,bytes,onProgress){
   if(engine.jobs.size)stopEngine()
-  onProgress(engine.worker?'Проверяем строки и рассчитываем риск…':LIBRARIES)
+  onProgress(engine.worker?'Проверяем строки и рассчитываем риск':LIBRARIES)
   const data=await send('file',bytes,onProgress)
   if(data.error)return data
   engine.file=engine.holds={name,bytes,known:new Map()}

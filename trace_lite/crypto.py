@@ -1,8 +1,8 @@
 """Связи банковских счетов и крипто-кошельков по второму CSV.
 
-При покупке криптовалюты у человека деньги идут банковским переводом, а крипта —
-на кошелёк, и обычно с разницей в минуты и на ту же сумму. Мы ищем такие пары.
-Это догадка по времени и сумме, а не доказательство, поэтому у каждой связи есть
+При покупке криптовалюты у человека деньги идут банковским переводом, крипта
+приходит на кошелёк, обычно с разницей в минуты и на ту же сумму. Мы ищем такие пары.
+Это только догадка по времени и сумме, поэтому у каждой связи есть
 оценка того, насколько легко она могла получиться случайно.
 
 Работаем только с загруженным файлом: ни к какой блокчейн-сети не подключаемся.
@@ -24,8 +24,8 @@ TOLERANCE = 0.015  # расхождение сумм: комиссия и кур
 MAX_ROWS = 50_000
 
 HIGH_CONFIDENCE, MEDIUM_CONFIDENCE, LOW_CONFIDENCE = "высокая", "средняя", "низкая"
-PAID = "платил деньгами — крипта пришла на этот кошелёк"
-RECEIVED = "получил деньги — крипта ушла с этого кошелька"
+PAID = "платил деньгами, крипта пришла на этот кошелёк"
+RECEIVED = "получил деньги, крипта ушла с этого кошелька"
 
 # «Отщипывание»: почти всё идёт дальше одним переводом, малая часть отделяется.
 PEEL_WINDOW = timedelta(hours=24)
@@ -80,7 +80,7 @@ class PeelChain:
 
 
 def load_crypto(source) -> CryptoData:
-    """Читает CSV с переводами крипты. Суммы — в тенге."""
+    """Читает CSV с переводами крипты. Суммы в тенге."""
     table = read_table(source)
     overflow = table.attrs.get("overflow", [])
     renamed = {}
@@ -128,7 +128,7 @@ def load_crypto(source) -> CryptoData:
 
 
 def find_matches(analysis: Analysis, crypto: CryptoData) -> list[Match]:
-    """Для каждого перевода крипты — ближайший по времени банковский перевод той же суммы."""
+    """Для каждого перевода крипты ищет ближайший по времени банковский перевод той же суммы."""
     bank = analysis.transactions.sort_values("timestamp").reset_index(drop=True)
     times, amounts = bank["timestamp"], bank["amount"]
     span = max((times.iloc[-1] - times.iloc[0]) / timedelta(days=1), 1.0)
@@ -151,7 +151,7 @@ def find_matches(analysis: Analysis, crypto: CryptoData) -> list[Match]:
 
 
 def _confidence(matches: list[Match], chance: float) -> str:
-    # Несколько переводов крипты рядом с одной банковской операцией — одно совпадение, а не три.
+    # Несколько переводов крипты рядом с одной банковской операцией считаем за одно совпадение.
     pairs = len({m.tid for m in matches})
     ambiguous = pairs < len(matches) or any(m.candidates > 1 for m in matches)
     if pairs >= 2 and chance < 0.01 and not ambiguous:
@@ -162,7 +162,7 @@ def _confidence(matches: list[Match], chance: float) -> str:
 
 
 def find_links(analysis: Analysis, crypto: CryptoData) -> list[Link]:
-    """Связи «счёт — кошелёк», от самых надёжных к слабым."""
+    """Связи счетов с кошельками, от самых надёжных к слабым."""
     bank = analysis.transactions.set_index("transaction_id")
     transfers = crypto.transfers.set_index("id")
     found: dict[tuple[str, str, str], list[Match]] = {}

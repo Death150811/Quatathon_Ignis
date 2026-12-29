@@ -4,7 +4,7 @@
 const unique=a=>[...new Set(a)]
 function build(rows,accounts,{center='',route=false,maxNodes=36,plan=rows}={}){
   const lookup=accounts instanceof Map?accounts:new Map(accounts.map(a=>[a.account,a]))
-  // plan — весь маршрут: места узлов не меняются, пока его показывают по шагам.
+  // plan: весь маршрут, места узлов не меняются, пока его показывают по шагам.
   const names=unique(plan.flatMap(t=>[t.sender_account,t.receiver_account]))
   if(center&&!names.includes(center)&&lookup.has(center))names.push(center)
   if(!route)names.sort((a,b)=>(lookup.get(b)?.risk_score||0)-(lookup.get(a)?.risk_score||0)||a.localeCompare(b))
@@ -55,7 +55,7 @@ function build(rows,accounts,{center='',route=false,maxNodes=36,plan=rows}={}){
     for(let k=0;k<400;k++)shown.forEach((a,i)=>shown.slice(i+1).forEach(b=>{
       const p=xy.get(a),q=xy.get(b),nearX=92-Math.abs(p[0]-q[0]),nearY=66-Math.abs(p[1]-q[1])
       if(nearX<=0||nearY<=0)return
-      // Чаще двигаем туда, где путь короче; каждый третий проход — в другую сторону, чтобы не застрять у края.
+      // Чаще двигаем туда, где путь короче; каждый третий проход в другую сторону, чтобы не застрять у края.
       const axis=(nearX<nearY)===(k%3>0)?0:1,by=p[axis]<=q[axis]?-2:2,edge=axis?55:60,size=axis?h:w
       p[axis]=inside(p[axis]+by,edge,size);q[axis]=inside(q[axis]-by,edge,size)
     }))

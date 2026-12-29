@@ -1,10 +1,10 @@
 /* «Лента денег»: рабочий стол дела, устроенный как программа видеомонтажа.
  *
  * Сверху схема: счета и деньги, которые идут между ними. Снизу таймлайн: слева направо время, у
- * каждого счёта своя дорожка. Полоса — деньги лежат на счёте, лента — переходят на другой счёт,
- * толщина — сумма, цвет — роль счёта. Обе части показывают один и тот же момент времени.
+ * каждого счёта своя дорожка. Полоса: деньги лежат на счёте, лента: переходят на другой счёт,
+ * толщина зависит от суммы, цвет от роли счёта. Обе части показывают один и тот же момент времени.
  *
- * Картинка полностью задаётся положением курсора (seek), а не историей кадров: её можно
+ * Картинка полностью задаётся положением курсора (seek), поэтому её можно
  * перематывать, ставить на паузу и рендерить покадрово в видео.
  */
 
@@ -29,7 +29,7 @@ function el(tag, attrs = {}, parent = null, text = null) {
 }
 
 /* Длинный номер (например, IBAN) не помещается у дорожки: оставляем начало и конец. */
-const brief = (a) => (a.length > 13 ? `${a.slice(0, 5)}…${a.slice(-5)}` : a);
+const brief = (a) => (a.length > 13 ? `${a.slice(0, 5)}..${a.slice(-5)}` : a);
 
 export function waited(minutes) {
   if (minutes < 1) return "сразу";
@@ -38,8 +38,8 @@ export function waited(minutes) {
   return `${Math.round(minutes / 1440)} дн.`;
 }
 
-/* Порядок дорожек: источники сверху (последний — выше), посредники по времени, получатели снизу
- * (первый — ниже). Так ленты почти не пересекают полосы. */
+/* Порядок дорожек: источники сверху (последний выше), посредники по времени, получатели снизу
+ * (первый ниже). Так ленты почти не пересекают полосы. */
 function orderAccounts(flows) {
   const first = new Map(), gives = new Set(), takes = new Set();
   flows.forEach((f, i) => {
@@ -249,7 +249,7 @@ export function createTape(root, data, options = {}) {
       const turn = Math.atan2(tip.y - before.y, tip.x - before.x) * 180 / Math.PI;
       const arrow = el("path", { d: "M-4,-6L7,0L-4,6Z", class: `arrow ${role(f.from)}`,
         transform: `translate(${tip.x},${tip.y}) rotate(${turn})` }, edges);
-      el("title", {}, path, `${f.tid}: ${f.from} → ${f.to}\n${rub(f.amount)}, ${f.at}`);
+      el("title", {}, path, `${f.tid}: ${f.from} > ${f.to}\n${rub(f.amount)}, ${f.at}`);
       return { path, arrow, length, index: i };
     });
     const peak = new Map(geo.accounts.map((a) => [a, geo.own.get(a)])), held = new Map(peak);
@@ -328,7 +328,7 @@ export function createTape(root, data, options = {}) {
         "stroke-width": r.w, stroke: `url(#${paint})`, class: "moved" }, svg);
       const length = path.getTotalLength();
       path.setAttribute("stroke-dasharray", `${length} ${length}`);
-      const about = `${r.flow.tid}: ${r.flow.from} → ${r.flow.to}\n${rub(r.flow.amount)}, ${r.flow.at}`
+      const about = `${r.flow.tid}: ${r.flow.from} > ${r.flow.to}\n${rub(r.flow.amount)}, ${r.flow.at}`
         + (r.flow.reason ? `\n${r.flow.reason}` : "");
       el("title", {}, path, about);
       return { ...r, path, length };
@@ -467,7 +467,7 @@ export function createTape(root, data, options = {}) {
     count.textContent = `${current + 1} из ${flows.length}`
       + (passed >= 1 ? `, прошло ${waited(passed).replace("сразу", "")}` : "");
     const text = finished ? data.summary : current < 0 ? data.start
-      : `Перевод ${current + 1} из ${flows.length}: ${f.from} → ${f.to}, ${rub(f.amount)}`
+      : `Перевод ${current + 1} из ${flows.length}: ${f.from} > ${f.to}, ${rub(f.amount)}`
         + (f.pause != null ? `. Деньги ждали ${waited(f.pause)}` : "");
     if (caption.textContent !== text) caption.textContent = text;
     range.value = Math.round(position * 1000);
@@ -503,7 +503,7 @@ export function createTape(root, data, options = {}) {
     show(next);
   }
   const screen = () => (fullscreen() ? document.exitFullscreen() : root.requestFullscreen?.());
-  /* Клавиши видеомонтажа: пробел или K — пуск, J и L — предыдущий и следующий перевод. */
+  /* Клавиши видеомонтажа: пробел или K пуск, J и L предыдущий и следующий перевод. */
   const KEYS = { " ": toggle, k: toggle, "л": toggle, j: () => jump(-1), "о": () => jump(-1),
     l: () => jump(1), "д": () => jump(1), home: () => show(0), end: () => show(1), f: screen, "а": screen };
   function key(event) {

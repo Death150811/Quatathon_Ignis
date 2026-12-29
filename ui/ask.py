@@ -1,4 +1,4 @@
-"""Помощник: вопрос обычными словами — ответ из открытого файла, без интернета и модели."""
+"""Помощник: вопрос обычными словами, ответ из открытого файла, без интернета и модели."""
 
 from __future__ import annotations
 
@@ -26,8 +26,8 @@ def suggest() -> None:
 
 
 def render(analysis: Analysis) -> None:
-    st.markdown("Спросите о переводах обычными словами. Помощник считает по открытому файлу, без "
-                "интернета и языковой модели.")
+    st.markdown("Спросите о переводах обычными словами. Ответ считается по открытому файлу, "
+                "интернет и языковая модель не нужны.")
     typed = st.container().chat_input("Например: куда ушли деньги с ACC0207?", key="ask_text")
     if typed:
         st.session_state["asked"] = typed
@@ -36,7 +36,7 @@ def render(analysis: Analysis) -> None:
     asked = st.session_state.get("asked")
     if not asked:
         st.caption("Помощник понимает номера счетов и операций, суммы, даты, время суток, города, "
-                   "каналы, роли, уровни риска и виды схем. Чего не понял — скажет прямо.")
+                   "каналы, роли, уровни риска и виды схем. Если чего-то не понял, так и напишет.")
         return
     with st.container(border=True):
         st.caption(f"Вы спросили: {plain(asked)}")
@@ -54,7 +54,7 @@ def show(analysis: Analysis, found: Reply) -> None:
         return
     if found.view in ("forecast", "method"):
         page = "Прогноз" if found.view == "forecast" else "Методология"
-        st.markdown(f"#### Ответ — в разделе «{page}»")
+        st.markdown(f"#### Ответ в разделе «{page}»")
         st.button("Открыть", type="primary", on_click=go_to, args=(page,), key="ask_page")
         return
     st.markdown(f"#### {plain(found.text)}")

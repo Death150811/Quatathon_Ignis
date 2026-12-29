@@ -1,7 +1,7 @@
-"""Собирает reports/QUATATHON_REPORT.pdf (не длиннее 5 страниц).
+"""Собирает docs/report.pdf (не длиннее 5 страниц).
 
-Все числа считаются тем же движком, что и в интерфейсе, или берутся из reports/benchmark.md и
-reports/replay.md, которые тоже созданы скриптами. Имена и роли команды лежат в reports/team.json:
+Все числа считаются тем же движком, что и в интерфейсе, или берутся из docs/benchmark.md и
+docs/replay.md, которые тоже созданы скриптами. Имена и роли команды лежат в docs/team.json:
     [{"name": "Имя Фамилия", "role": "что сделал(а) в проекте"}]
 
 Запуск:  python scripts/build_report.py
@@ -46,8 +46,8 @@ from trace_lite.summary import file_facts  # noqa: E402
 from trace_lite.tape import tape_data  # noqa: E402
 from trace_lite.tracing import trace_money  # noqa: E402
 
-REPORTS = ROOT / "reports"
-TARGET = REPORTS / "QUATATHON_REPORT.pdf"
+REPORTS = ROOT / "docs"
+TARGET = REPORTS / "report.pdf"
 TEAM = REPORTS / "team.json"
 ARRIVALS = ROOT / "site" / "demo" / "arrival.json"  # считает scripts/build_site.py
 NO_TEAM = "Состав и роли команды: заполнить перед сдачей"
@@ -83,7 +83,6 @@ def typeset(text: str) -> str:
     не должно: вместо них в PDF вышли бы пустые квадраты."""
     text = re.sub(r"(?<=\d) (?=\d{3}(?!\d)|[₸%]|мин|тыс|млн|км|ч\b)|(?<=млн) (?=₸)", "\u00a0", text)
     text = re.sub(r"(?<![\w-])([А-Яа-яЁё]{1,2}) (?=\S)", "\\1\u00a0", text)
-    text = text.replace(" — ", "\u00a0— ")
     if missing := {c for c in text if ord(c) not in GLYPHS and c != "\n"}:
         raise ValueError(f"В шрифте нет знаков {missing}: {text[:60]}")
     return text
@@ -103,7 +102,7 @@ def bullets(items: list[str]) -> list[Paragraph]:
 
 def grid(head: list[str], rows: list[list], widths: list[float], numbers: tuple = (),
          pad: float = 2, style: ParagraphStyle = CELL) -> Table:
-    """Таблица без вертикальных линий; numbers — столбцы, выровненные вправо."""
+    """Таблица без вертикальных линий; numbers: столбцы, выровненные вправо."""
     right = ParagraphStyle("right", parent=style, alignment=2)
 
     def cell(value, column: int, bold: bool) -> Paragraph:
@@ -159,7 +158,7 @@ def side_by_side(left: list, right: list, share: float = 0.5, gap: float = 12) -
 
 def shot(name: str, width: float) -> Table:
     """Снимок экрана в тонкой рамке; для печати хватает 1400 точек по ширине."""
-    with Picture.open(REPORTS / "screenshots" / name) as source:
+    with Picture.open(REPORTS / "img" / name) as source:
         picture = source.convert("RGB")
     picture.thumbnail((1400, 1400))
     data = io.BytesIO()
@@ -253,7 +252,7 @@ def page_summary(f: Facts) -> list:
     half = (WIDTH - 12) / 2
     return [
         head,
-        p("Помощник банковского аналитика: какие переводы проверить первыми и почему.", LEAD),
+        p("Показывает банковскому аналитику, какие переводы проверить первыми и почему.", LEAD),
         p("Задача", H2),
         p("Деньги с украденной карты проходят через цепочку подставных счетов. Каждый перевод "
           "отдельно выглядит обычным, подозрительной его делает картина целиком: время, суммы, "
@@ -266,7 +265,7 @@ def page_summary(f: Facts) -> list:
           "объясняться честно. Решение принимает человек."),
         Spacer(1, 3),
         steps([("CSV", "файл переводов"), ("Проверка", "колонки и строки"),
-               (f"{len(RULES)} признаков", f"из них {own} своих"), ("Оценка", "0–100 и причины"),
+               (f"{len(RULES)} признаков", f"из них {own} своих"), ("Оценка", "0-100 и причины"),
                ("Дела и граф", "схема целиком"), ("Решение", "за человеком")], WIDTH),
         p("Что получилось на файле организаторов", H2),
         tiles([(f"{facts['operations']}", "операций"), (f"{facts['accounts']}", "счетов"),
@@ -274,17 +273,17 @@ def page_summary(f: Facts) -> list:
                (f"{f.high}", operations(f.high) + f" с оценкой {HIGH} и выше"),
                (f"{len(f.cases)}", "дел для проверки")], (1, 1, 1.5, 1.35, 1)),
         Spacer(1, 5),
-        p("Это очередь на проверку, а не число нарушителей: разметки в файле нет, и найденное — "
-          "статистические отклонения.", SMALL),
+        p("Это очередь на проверку. Разметки в файле нет, поэтому найдены только статистические "
+          "отклонения.", SMALL),
         grid(["что требовалось", "как сделано", "где в коде"], [
             ["Загрузка CSV", "проверка колонок, дат и сумм; строки с ошибками перечислены с "
              "причиной; сводки по каналам, городам, часам и возрасту счёта",
              "loader.py, summary.py"],
             ["Поиск аномалий", f"{len(RULES)} признаков, {own} собственных, список по убыванию "
              "риска", "rules.py, chains.py"],
-            ["Оценка с объяснением", "0–100, уровень и до трёх причин у каждой операции и каждого "
+            ["Оценка с объяснением", "0-100, уровень и до трёх причин у каждой операции и каждого "
              "счёта", "scoring.py, accounts.py"],
-            ["Граф связей", "соседи счёта на 1–2 шага, цепочки и круги по шагам, группы",
+            ["Граф связей", "соседи счёта на 1-2 шага, цепочки и круги по шагам, группы",
              "network.py"],
             ["Своё сверх задания", "прогноз, сколько времени осталось на звонок; помощник, который "
              "отвечает на вопросы обычными словами без интернета", "forecast.py, command.py"],
@@ -298,9 +297,9 @@ def page_summary(f: Facts) -> list:
           "переслал, сколько и как быстро. Отметить счёт для проверки, скачать справку с номерами "
           "операций. Рядом написано, чем это может объясняться честно."),
         Spacer(1, 5),
-        side_by_side([shot("site_case.png", half), Spacer(1, 2),
+        side_by_side([shot("case.png", half), Spacer(1, 2),
                       p("Сайт: рабочий стол дела с лентой денег.", SMALL)],
-                     [shot("site_forecast.png", half), Spacer(1, 2),
+                     [shot("forecast.png", half), Spacer(1, 2),
                       p("Прогноз: что успеет звонок после первого сигнала.", SMALL)]),
         PageBreak(),
     ]
@@ -362,11 +361,11 @@ def page_method(f: Facts) -> list:
     amounts = f.table.loc[f.fired("impossible_travel"), "amount"]
     return [
         p("Как считается оценка", H1),
-        p("Каждый сработавший признак даёт вклад «вес × сила». Он закрывает часть пути, "
-          "оставшегося до 100: два признака по 50 дают 75, а не 100. Уровни: "
-          f"0–{MEDIUM - 1} низкий, {MEDIUM}–{HIGH - 1} средний, {HIGH}–100 высокий. Случайности "
+        p("Каждый сработавший признак даёт вклад: вес, умноженный на силу. Вклад закрывает часть "
+          "пути, оставшегося до 100, поэтому два признака по 50 дают 75. Уровни: "
+          f"0-{MEDIUM - 1} низкий, {MEDIUM}-{HIGH - 1} средний, {HIGH}-100 высокий. Случайности "
           "нет: один и тот же файл всегда даёт одни и те же оценки."),
-        p("<b>оценка = 100 · (1 − (1 − первый вклад) · (1 − второй вклад) · …)</b>"),
+        p("<b>оценка = 100 * (1 - (1 - первый вклад) * (1 - второй вклад) * ...)</b>"),
         score_bars(examples, WIDTH),
         p(f"Сколько добавил каждый признак. У {examples[0][0]} их {len(examples[0][2])}, подписаны "
           f"самые весомые. У {examples[2][0]} сработал только признак города, поэтому оценка "
@@ -380,7 +379,7 @@ def page_method(f: Facts) -> list:
              [48, 104, 9, 18], numbers=(2, 3), pad=1.1, style=TIGHT),
         p(f"Последний столбец: на скольких операциях признак сработал и сколько из них получили "
           f"{HIGH} и больше. Жирным выделены собственные признаки команды, их нет в примерах "
-          "задания. Точные пороги — в reports/methodology.md. Веса подобраны вручную по смыслу.",
+          "задания. Точные пороги в docs/methodology.md. Веса подобраны вручную по смыслу.",
           SMALL),
         p("Собственный признак: невозможное перемещение", H2),
         p(f"Два платежа с одного счёта сделаны в городах не ближе {MIN_DISTANCE_KM} км, и чтобы "
@@ -411,14 +410,14 @@ WHY = {
 
 
 def ranges(numbers: list[int]) -> str:
-    """[1, 2, 3, 7] -> «1–3, 7»."""
+    """[1, 2, 3, 7] -> «1-3, 7»."""
     groups: list[list[int]] = []
     for number in sorted(numbers):
         if groups and number == groups[-1][-1] + 1:
             groups[-1].append(number)
         else:
             groups.append([number])
-    return ", ".join(f"{g[0]}–{g[-1]}" if len(g) > 2 else ", ".join(map(str, g)) for g in groups)
+    return ", ".join(f"{g[0]}-{g[-1]}" if len(g) > 2 else ", ".join(map(str, g)) for g in groups)
 
 
 def scheme_table(f: Facts) -> Table:
@@ -444,8 +443,8 @@ def main_case(f: Facts) -> list:
     return [
         p(f"Дело {case.number}. {case.summary}", H2),
         money_tape(tape_data(f.analysis, flows, case.title, case.summary, flag), WIDTH),
-        p("Лента денег: слева направо идёт время, ширина — сумма, бледный участок — деньги лежат "
-          "на счёте. Долгие паузы сжаты.", SMALL),
+        p("Лента денег. Время идёт слева направо, чем шире лента, тем больше сумма. На бледных "
+          "участках деньги лежат на счёте. Долгие паузы сжаты.", SMALL),
         side_by_side([
             p("<b>Почему обратить внимание</b>"), *bullets([escape(w) for w in case.why]),
         ], [
@@ -462,17 +461,17 @@ def chain_example(f: Facts) -> list:
     chain = max((c for c in f.analysis.chains if c.hops >= 3), key=lambda c: (c.hops, c.amount))
     rows, before = [], None
     for t in chain.txs:
-        wait = f"{int((t.time - before.time).total_seconds() // 60)} мин" if before else "—"
-        share = f"{t.amount / before.amount:.0%}" if before else "—"
-        rows.append([t.tid, f"{t.time:%d.%m %H:%M}", f"{t.sender} → {t.receiver}", money(t.amount),
-                     wait, share, f.table.loc[t.tid, "risk_score"]])
+        wait = f"{int((t.time - before.time).total_seconds() // 60)} мин" if before else ""
+        share = f"{t.amount / before.amount:.0%}" if before else ""
+        rows.append([t.tid, f"{t.time:%d.%m %H:%M}", f"{t.sender} &gt; {t.receiver}",
+                     money(t.amount), wait, share, f.table.loc[t.tid, "risk_score"]])
         before = t
     minutes = int(chain.duration.total_seconds() // 60)
     count = len(chain.accounts)
     return [
         p(f"Полная цепочка посредников: {money(chain.amount)} через {count} "
           f"{plural(count, 'счёт', 'счёта', 'счетов')} за {minutes} мин", H2),
-        grid(["операция", "время", "откуда → куда", "сумма", "деньги ждали", "ушло дальше",
+        grid(["операция", "время", "откуда и куда", "сумма", "деньги ждали", "ушло дальше",
               "оценка"], rows, [21, 25, 43, 25, 25, 23, 16], numbers=(3, 4, 5, 6)),
         p(f"Причины у {chain.txs[1].tid}: "
           + "; ".join(escape(r) for r in f.table.loc[chain.txs[1].tid, "reasons"]) + ".", SMALL),
@@ -488,12 +487,12 @@ def page_findings(f: Facts) -> list:
         p("Что нашли в файле организаторов", H1),
         p(f"Оценку {HIGH} и выше {plural(f.high, 'получила', 'получили', 'получили')} {f.high} "
           f"{operations(f.high)}. Те, что связаны между собой, собраны в дела, всего дел: "
-          f"{len(f.cases)}. Это повод проверить, а не доказательство нарушения."),
+          f"{len(f.cases)}. Это повод проверить, нарушения оценка не доказывает."),
         scheme_table(f),
         p(f"Цепочек из трёх и более переводов: {len(chains)}, из них {inside} внутри дела "
           f"{first.number}. Дела "
-          f"№ {singles[0].number}–{singles[-1].number} — отдельные крупные переводы, система "
-          "ставит их в конец очереди.", SMALL) if singles else Spacer(1, 1),
+          f"с {singles[0].number} по {singles[-1].number} состоят из одного крупного перевода, они "
+          "стоят в конце очереди.", SMALL) if singles else Spacer(1, 1),
         *main_case(f),
         KeepTogether(chain_example(f)),
         PageBreak(),
@@ -521,8 +520,8 @@ def page_checks(f: Facts) -> list:
         p(f"<b>Что находит хуже всего.</b> {len(schemes) - len(weak)} из {len(schemes)} видов схем "
           "найдены на 90% и больше. Остальные:", CELL), Spacer(1, 3),
         share_bars([(k, v, f"{v:.0%}") for k, v in weak], WIDTH, 215),
-        p("Последняя строка — 0%, потому что единственный признак там — город: оценка намеренно "
-          f"остановлена на {HIGH - 1}, аналитик видит такую операцию в среднем риске.", SMALL),
+        p("В последней строке 0%, потому что там сработал только город: такую оценку мы намеренно "
+          f"остановили на {HIGH - 1}, аналитик видит операцию в среднем риске.", SMALL),
         Spacer(1, 4),
         p(f"<b>Где тревога ложная.</b> Доля честных операций этого вида с оценкой {HIGH} и больше, "
           "показаны виды от 1%:", CELL), Spacer(1, 3),
@@ -530,10 +529,10 @@ def page_checks(f: Facts) -> list:
         p("2. Файл организаторов, проигранный заново", H2),
         p("В обычном режиме система видит весь файл сразу. Мы проиграли его операция за операцией: "
           f"на каждом шаге видно только прошлое. Операций высокого риска {r['total']}: "
-          f"{r['at_once']} отмечены в тот же момент, {r['later']} — позже, когда схема стала "
+          f"{r['at_once']} отмечены в тот же момент, {r['later']} позже, когда схема стала "
           f"видна. Тревог, которые потом снялись: {r['withdrawn']}. На первом переводе дела "
           "система обычно видит только необычно крупную сумму новому получателю, а саму схему "
-          "узнаёт позже. Это проверка скорости."),
+          "узнаёт позже."),
         p("3. Похоже на тревогу, но не отмечено", H2),
         p("Обычные ситуации система узнаёт и показывает отдельно. В файле организаторов это:"),
         grid(["ситуация", "сколько", "почему не отмечено"],
@@ -549,7 +548,7 @@ def team_block() -> list:
     team = read_team()
     if team:
         return [p("Команда и роли", H2),
-                grid(["участник", "роль"], [[escape(m["name"]), escape(m.get("role", "") or "—")]
+                grid(["участник", "роль"], [[escape(m["name"]), escape(m.get("role", ""))]
                                             for m in team], [60, 118])]
     return [p("Команда и роли", H2),
             boxed([p(f'<font color="#ba1729"><b>{NO_TEAM}</b></font>')], RISK)]
@@ -565,7 +564,7 @@ def page_limits(f: Facts) -> list:
             "<b>Крупная честная покупка.</b> Машина у частного лица или возврат долга выглядят как "
             f"подозрительный всплеск. Такими могут быть {', '.join(single)}.",
             "<b>Расчёты между близкими.</b> Соседи поровну скинулись на аренду, родственник сразу "
-            "переслал деньги — оценка часто завышена.",
+            "переслал деньги. Оценка в таких случаях часто завышена.",
             "<b>Пропуски.</b> Сбор всего от трёх человек, очень медленные цепочки, мелкие "
             "случайные суммы.",
             "<b>Данные.</b> Виден только загруженный файл: нет назначения платежа, родственных "
@@ -576,7 +575,7 @@ def page_limits(f: Facts) -> list:
         Spacer(1, 4),
         *bullets([
             "Кнопок «заблокировать» и «виновен» нет, есть «отметить для проверки». У каждой оценки "
-            "есть причины, у каждого дела — возможное обычное объяснение.",
+            "есть причины, у каждого дела написано возможное обычное объяснение.",
             "Город и возраст счёта сами по себе не дают высокого риска. Канал сам риска не "
             "добавляет, он только меняет силу «невозможного перемещения».",
             "Если клиент похож на пострадавшего, система советует сначала связаться с ним.",
@@ -595,30 +594,30 @@ def page_limits(f: Facts) -> list:
             p("python -m pip install -r requirements.txt<br/>python -m streamlit run app.py", CODE),
         ]),
         p("Если Windows не знает команду python, пишите py. Подробно для Windows, macOS и Linux "
-          "— в README.md.", SMALL),
+          "написано в README.md.", SMALL),
         p("Внешние компоненты и ИИ", H2),
         grid([], [
             ["<b>ИИ-ассистент при разработке</b>",
              "Claude Code (Anthropic): с его помощью написаны код, "
              "тесты и тексты, в том числе этот отчёт"],
             ["<b>ИИ в программе</b>", "Isolation Forest ищет редкие операции, код написан в "
-             f"проекте, вес {model}. Черновик справки от Claude API — по желанию, только в "
+             f"проекте, вес {model}. Черновик справки от Claude API можно включить только в "
              "приложении: по кнопке уходят посчитанные признаки (оценка, причины) и номера "
              "операций, без сумм, номеров счетов и городов"],
-            ["<b>Приложение</b>", "pandas, NumPy, SciPy — таблицы и расчёты, NetworkX — граф, "
-             "ReportLab — PDF (все BSD); Streamlit — интерфейс (Apache-2.0); Plotly — графики "
+            ["<b>Приложение</b>", "таблицы и расчёты на pandas, NumPy и SciPy, граф на NetworkX, "
+             "PDF на ReportLab (все BSD); интерфейс на Streamlit (Apache-2.0); графики на Plotly "
              "(MIT)"],
-            ["<b>Сайт</b>", "Pyodide — Python в браузере (MPL-2.0), внутри те же pandas, NumPy и "
-             "NetworkX, а также python-dateutil (BSD, Apache-2.0), pytz и six (MIT); jsPDF — PDF "
-             "(MIT)"],
-            ["<b>По желанию</b>", "Anthropic SDK — запрос к Claude API (Apache-2.0)"],
+            ["<b>Сайт</b>", "Python в браузере запускает Pyodide (MPL-2.0), внутри те же pandas, "
+             "NumPy и NetworkX, а также python-dateutil (BSD, Apache-2.0), pytz и six (MIT); PDF "
+             "делает jsPDF (MIT)"],
+            ["<b>По желанию</b>", "Anthropic SDK для запроса к Claude API (Apache-2.0)"],
             ["<b>Тесты</b>", "pytest (MIT), pypdf (BSD)"],
             ["<b>Шрифты</b>", "Source Sans 3 (OFL 1.1), DejaVu Sans (Bitstream Vera)"],
             ["<b>Оформление</b>", "цвета Salt Design System (J.P. Morgan), значки Adobe Spectrum "
              "(обе Apache-2.0); проект не связан с этими компаниями"],
         ], [36, 142]),
-        p("Правила, оценка, поиск цепочек, дела, лента денег, прогноз и помощник — код "
-          "проекта, а не готовые сервисы.", SMALL),
+        p("Правила, оценка, поиск цепочек, дела, лента денег, прогноз и помощник написаны в "
+          "этом проекте.", SMALL),
         *team_block(),
     ]
 
@@ -628,7 +627,7 @@ def footer(canvas, document) -> None:
     canvas.setFont("SourceSans", 7.4)
     canvas.setFillColor(MUTED)
     canvas.drawString(MARGIN, 8 * mm,
-                      "TRACE Lite · QUATATHON 2026, кейс 2 · все данные вымышленные")
+                      "TRACE Lite, QUATATHON 2026, кейс 2. Все данные вымышленные.")
     canvas.drawRightString(A4[0] - MARGIN, 8 * mm, f"{document.page} из {MAX_PAGES}")
     canvas.restoreState()
 

@@ -1,7 +1,7 @@
 """«Объясни этот счёт»: ответы на частые вопросы по посчитанным признакам.
 
 Работает без сети и без ключей: каждый ответ собран из результатов анализа и
-ссылается на номера операций. Ответ внешней модели — в llm.py, он необязателен.
+ссылается на номера операций. Ответ внешней модели в llm.py, он необязателен.
 """
 
 from __future__ import annotations
@@ -31,14 +31,14 @@ def _key_operations(analysis: Analysis, account: str, limit: int):
 
 
 def _line(row) -> str:
-    return (f"[{row.transaction_id}] {row.timestamp:%d.%m %H:%M}, {row.sender_account} → "
+    return (f"[{row.transaction_id}] {row.timestamp:%d.%m %H:%M}, {row.sender_account} > "
             f"{row.receiver_account}, {money(row.amount)}, оценка {row.risk_score}")
 
 
 def _why(analysis: Analysis, account: str) -> list[str]:
     row = analysis.accounts.set_index("account").loc[account]
-    lines = [f"Оценка счёта {row['risk_score']} из 100, уровень {row['level']}. Это очередь "
-             "на проверку, а не вывод о виновности."]
+    lines = [f"Оценка счёта {row['risk_score']} из 100, уровень {row['level']}. Оценка "
+             "говорит, что проверить раньше. О вине она не говорит."]
     if TAG_VICTIM in row["tags"]:
         lines.append(VICTIM_NOTE)
     lines += list(row["reasons"])
@@ -66,7 +66,7 @@ def _money(analysis: Analysis, account: str) -> list[str]:
     suspicious = list(received[received["risk_score"] >= 70]["transaction_id"])
     if suspicious:
         trace = trace_money(analysis, suspicious)
-        where = ", ".join(f"{holder} — {money(amount)}"
+        where = ", ".join(f"{holder} ({money(amount)})"
                           for holder, amount in list(trace.holders.items())[:4])
         rest = len(trace.holders) - 4
         if rest > 0:
@@ -112,7 +112,7 @@ def _weight(analysis: Analysis, account: str) -> list[str]:
     lines = [f"Главная операция {_line(op)}. Что будет, если убрать по одному признаку:"]
     for signal in signals:
         without = score_signals([s for s in signals if s is not signal])
-        lines.append(f"без «{RULES[signal.rule].title}» — {without} вместо {op.risk_score}")
+        lines.append(f"без «{RULES[signal.rule].title}»: {without} вместо {op.risk_score}")
     lines.append("Чем сильнее падает оценка, тем важнее проверить именно этот признак.")
     return lines
 

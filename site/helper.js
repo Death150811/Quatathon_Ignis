@@ -1,11 +1,11 @@
 'use strict'
-// Помощник: строка вопроса в верхней панели и страница ответа. Сам разбор вопроса — в command.js.
+// Помощник: строка вопроса в верхней панели и страница ответа. Сам разбор вопроса в command.js.
 let asked='',finder=null,answerRows=[]
 const ANSWER_ROWS=50
 
 function askPage(){
   if(!asked){page.innerHTML=`<section class="panel answer"><h2>Например</h2><div class="examples">${examples()}</div>
-    <p class="muted">Помощник понимает номера счетов и операций, суммы, даты, время суток, города, каналы, роли, уровни риска и виды схем. Чего не понял — скажет прямо.</p></section>`;return}
+    <p class="muted">Помощник понимает номера счетов и операций, суммы, даты, время суток, города, каналы, роли, уровни риска и виды схем. Если чего-то не понял, так и напишет.</p></section>`;return}
   const r=TraceCommand.reply(finder,asked)
   const chips=r.understood.length||r.unknown.length?`<div class="chips">${r.understood.map(x=>`<span>${esc(x)}</span>`).join('')}${r.unknown.map(x=>`<span class="odd">не понял: ${esc(x)}</span>`).join('')}</div>`:''
   page.innerHTML=`<section class="panel answer"><p class="muted">Вы спросили: ${esc(asked)}</p>${chips}<div id="reply"></div></section>`
@@ -23,9 +23,9 @@ function showReply(r,host){
   else if(r.view==='operation')host.innerHTML=said+`<div class="row" style="margin-top:12px">${btn('tx','Открыть операцию',r.ids[0],'primary')}${caseButton(caseOf(c=>c.tids.includes(r.ids[0])))}</div>`
   else if(r.view==='account'){
     const [id]=r.ids
-    host.innerHTML=said+`<div class="row" style="margin:12px 0">${btn('account','Открыть счёт',id,'primary')}${btn('showGraph','Соседи на графе',id)}${d.cases.filter(c=>c.accounts.includes(id)).slice(0,3).map(caseButton).join('')}</div><h3>${esc(d.questions[r.question])}</h3><div id="answer">${waiting('Собираем ответ…')}</div>`
+    host.innerHTML=said+`<div class="row" style="margin:12px 0">${btn('account','Открыть счёт',id,'primary')}${btn('showGraph','Соседи на графе',id)}${d.cases.filter(c=>c.accounts.includes(id)).slice(0,3).map(caseButton).join('')}</div><h3>${esc(d.questions[r.question])}</h3><div id="answer">${waiting('Собираем ответ')}</div>`
     activeAccount=id;question=r.question;showAnswer()
-  }else if(r.view==='forecast'||r.view==='method')host.innerHTML=`<p class="said">Ответ — на странице «${pages[r.view]}».</p><p style="margin-top:12px"><a class="button primary" href="#${r.view}">Открыть</a></p>`
+  }else if(r.view==='forecast'||r.view==='method')host.innerHTML=`<p class="said">Ответ на странице «${pages[r.view]}».</p><p style="margin-top:12px"><a class="button primary" href="#${r.view}">Открыть</a></p>`
   else host.innerHTML=`<p class="said">Такой вопрос я пока не понимаю. Попробуйте так:</p><div class="examples" style="margin-top:12px">${examples()}</div>`
 }
 function sendQuestion(text){

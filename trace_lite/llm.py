@@ -62,7 +62,7 @@ WORD = re.compile(r"[\w\-./]+")
 # Номер из шести и более цифр спутать не с чем, он заменяется всегда. Перед коротким номером из
 # одних цифр должно стоять то, что по смыслу называет счёт.
 ACCOUNT_BEFORE = re.compile(r"(?:сч[её]т\w*|отправител\w*|получател\w*|собрали на|источник:"
-                            r"|перевод от|→)\s*$", re.I)
+                            r"|перевод от|>)\s*$", re.I)
 ALIAS = re.compile(r"(?<![A-Za-z0-9_])(?:SUBJ|CP\d+|CITY\d+)(?![A-Za-z0-9_])")
 
 
@@ -84,7 +84,7 @@ def _replace(text: str, mapping: dict[str, str]) -> str:
         if (core.isdigit() and len(core) < 6
                 and not ACCOUNT_BEFORE.search(match.string, max(0, match.start() - 20),
                                               match.start())
-                and not match.string[match.end():].lstrip().startswith("→")):
+                and not match.string[match.end():].lstrip().startswith(">")):
             return word
         return mapping[core] + word[len(core):]
 

@@ -33,7 +33,7 @@ GROUPS = {"Работа": ["Обзор", "Дела", "Граф", "Прогноз
 REVIEW_STATUSES = ["на проверке", "проверено: вопросов нет", "нужна дополнительная информация"]
 
 
-@st.cache_resource(max_entries=4, show_spinner="Анализирую транзакции…")
+@st.cache_resource(max_entries=4, show_spinner="Анализирую транзакции")
 def run_analysis(data: bytes) -> tuple[LoadResult, Analysis]:
     loaded = load_csv(data)
     return loaded, analyze(loaded.df)
@@ -45,7 +45,7 @@ def load_source(name: str, content: bytes) -> None:
     key = hashlib.sha256(content).hexdigest()
     before = st.session_state.get("data_key")
     if before != key:
-        # Отметки хранятся по файлам: открыли другой и вернулись — список на месте.
+        # Отметки хранятся по файлам: открыли другой и вернулись, список на месте.
         reviews = st.session_state.setdefault("reviews", {})
         reviews[before] = st.session_state.get("review", {})
         st.session_state["review"] = reviews.get(key, {})
@@ -133,7 +133,7 @@ def go_to(page: str, **state) -> None:
 
 
 def age(days) -> str:
-    """Возраст счёта словами; без данных — «не указан», а не ноль."""
+    """Возраст счёта словами; без данных «не указан»."""
     if pd.isna(days) or days < 0:
         return "не указан"
     days = int(days)
@@ -158,7 +158,7 @@ def find(table: pd.DataFrame, search: str) -> pd.DataFrame | None:
 
 def brief(account: str) -> str:
     """Длинный номер (например, IBAN) в узкой колонке: начало и конец, как на ленте денег."""
-    return account if len(account) <= 13 else f"{account[:5]}…{account[-5:]}"
+    return account if len(account) <= 13 else f"{account[:5]}..{account[-5:]}"
 
 
 def plain(text: str) -> str:
@@ -173,12 +173,12 @@ TALL_ROW = 66
 
 
 def fit(text: str, limit: int) -> str:
-    """Причина для списка: не влезает — кончается многоточием, а не половиной буквы.
+    """Причина для списка: если не влезает, кончается многоточием на границе слова.
     Полный текст всегда есть в карточке, поэтому и длинные номера здесь короткие."""
     text = re.sub(r"\w*\d\w*", lambda number: brief(number[0]), text)
     if len(text) <= limit:
         return text
-    return text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:→") + "…"
+    return text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:>") + "..."
 
 
 def picked_row(event) -> int | None:
@@ -203,7 +203,7 @@ def mark_for_review(kind: str, item: str, score: int) -> None:
 
 def review_button(kind: str, item: str, score: int, key: str, main: bool = False) -> None:
     if item in review_list():
-        st.success("Отмечено. Статус и комментарий — в разделе «Экспорт».")
+        st.success("Отмечено. Статус и комментарий можно задать в разделе «Экспорт».")
     else:
         st.button("Отметить для проверки", key=key, icon=":material/flag:", width="stretch",
                   type="primary" if main else "secondary",

@@ -13,7 +13,7 @@ from trace_lite.forecast import Arrival, arrivals, not_arrived, overview, still_
 from .cases import REPLAY_AT_ONCE, first_signal
 from .common import show_table
 
-FEW_SUMS = 10  # меньше крупных подозрительных сумм — доля ничего не значит
+FEW_SUMS = 10  # если крупных подозрительных сумм меньше, доля ничего не значит
 CAVEATS = """
 - Быстрая пересылка сама повышает оценку, поэтому среди подозрительных сумм быстрых больше, чем
   было бы при случайном отборе.
@@ -24,7 +24,7 @@ CAVEATS = """
 """
 
 
-@st.cache_data(max_entries=4, show_spinner="Считаю, сколько деньги лежат на счетах…")
+@st.cache_data(max_entries=4, show_spinner="Считаю, сколько деньги лежат на счетах")
 def curves(data_key: str, _analysis: Analysis) -> dict:
     return overview(_analysis)
 
@@ -56,7 +56,7 @@ def render(loaded: LoadResult, analysis: Analysis) -> None:
 
 
 def all_arrivals(loaded: LoadResult, analysis: Analysis) -> list[Arrival] | None:
-    """Когда деньги дошли до последнего счёта в каждом деле; None — ещё не посчитано."""
+    """Когда деньги дошли до последнего счёта в каждом деле; None: ещё не посчитано."""
     cases = [c for c in build_cases(analysis) if len(c.tids) > 1]
     key = st.session_state["data_key"]
     if len(loaded.df) > REPLAY_AT_ONCE and st.session_state.get("all_arrivals") != key:
@@ -87,14 +87,14 @@ def call(found: list[Arrival], analysis: Analysis) -> None:
         count = len({a.case for a in found})
         st.markdown(f"Это {ahead} {plural(ahead, 'дело', 'дела', 'дел')} из {count} и "
                     f"{saved / total:.0%} денег в них: всего {money(total)}.")
-        st.caption("Отсчёт — от первого сигнала: момента, когда система впервые дала бы 70 и "
+        st.caption("Время идёт от первого сигнала, когда система впервые дала бы 70 и "
                    "выше, видя только прошлые переводы.")
     titles = {c.number: f"{c.number}. {c.title}" for c in build_cases(analysis)}
     with right:
         st.plotly_chart(figures.arrivals_figure(found, titles, minutes), width="stretch",
                         config={"displayModeBar": False}, key="f_arrivals")
-        st.caption("Точка — перевод на последний счёт дела, размер — сумма. Синяя черта — ваш "
-                   "звонок: красные точки правее неё ещё не случились.")
+        st.caption("Точка это перевод на последний счёт дела, размер зависит от суммы. Синяя черта "
+                   "показывает ваш звонок: красные точки правее неё ещё не случились.")
 
 
 def how_fast(data: dict) -> None:

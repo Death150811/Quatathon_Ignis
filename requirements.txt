@@ -1,4 +1,4 @@
-# Python 3.10 или новее. У каждой версии Python — свои проверенные версии библиотек.
+# Python 3.10 или новее. Для каждой версии Python указаны проверенные версии библиотек.
 streamlit==1.69.0; python_version >= "3.11"
 streamlit==1.65.0; python_version < "3.11"
 pandas==3.1.2; python_version >= "3.11"

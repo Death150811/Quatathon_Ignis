@@ -1,7 +1,7 @@
 """Связка браузера с модулем анализа: CSV на входе, JSON для страницы на выходе.
 
 calculate() разбирает файл и запоминает его. Дорогое (подробности дела, первый сигнал, ответы
-о счёте, крипто-файл) считает ask() — только когда страница об этом спросит. Для демо-файла
+о счёте, крипто-файл) считает ask(), только когда страница об этом спросит. Для демо-файла
 scripts/build_site.py теми же функциями считает всё заранее.
 """
 
@@ -137,7 +137,7 @@ def _flows(analysis: Analysis, case: Case) -> tuple[Trace, list[Flow]]:
 
 
 def _tape(analysis: Analysis, case: Case, flows: list[Flow], flag: dict | None = None) -> dict:
-    done = ("Все переводы дела показаны. Справа — у кого деньги были в этот момент."
+    done = ("Все переводы дела показаны. Справа видно, у кого деньги были в этот момент."
             if len(flows) > 1 else "Это единственный перевод в деле.")
     return tape_data(analysis, flows, case.title, done, flag)
 
@@ -244,10 +244,11 @@ def _match_lines(analysis: Analysis, data: CryptoData, link: Link) -> list[str]:
         operation, transfer = bank.loc[match.tid], transfers.loc[match.crypto_id]
         later, order = ("через", "") if match.minutes >= 0 else ("за", " до этого")
         lines.append(
-            f"[{match.tid}] {operation['timestamp']:%d.%m %H:%M} {operation['sender_account']} → "
+            f"[{match.tid}] {operation['timestamp']:%d.%m %H:%M} {operation['sender_account']} > "
             f"{operation['receiver_account']}, {money(match.bank_amount)}; {later} "
             f"{abs(match.minutes):.0f} мин{order} крипта на {money(match.crypto_amount)}: "
-            f"{transfer['wallet_from'] or '—'} → {transfer['wallet_to']} ({match.crypto_id})")
+            f"{transfer['wallet_from'] or 'не указан'} > {transfer['wallet_to']} "
+            f"({match.crypto_id})")
     return lines
 
 

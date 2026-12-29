@@ -17,11 +17,11 @@ from trace_lite.summary import (AGES, UNKNOWN, by_age, by_channel, by_city, by_h
 from .common import chart, file_notes, find, show_table, transactions_view
 from .widgets import breakdown, text_table
 
-AMOUNTS = ((0, 5_000, "до 5 тыс. ₸"), (5_000, 10_000, "5–10 тыс. ₸"),
-           (10_000, 20_000, "10–20 тыс. ₸"), (20_000, 50_000, "20–50 тыс. ₸"),
-           (50_000, 100_000, "50–100 тыс. ₸"), (100_000, 500_000, "100–500 тыс. ₸"),
-           (500_000, 1_000_000, "0,5–1 млн ₸"), (1_000_000, float("inf"), "от 1 млн ₸"))
-MAX_CITIES = 12  # длиннее список не прочитать, остальное — одной строкой
+AMOUNTS = ((0, 5_000, "до 5 тыс. ₸"), (5_000, 10_000, "5-10 тыс. ₸"),
+           (10_000, 20_000, "10-20 тыс. ₸"), (20_000, 50_000, "20-50 тыс. ₸"),
+           (50_000, 100_000, "50-100 тыс. ₸"), (100_000, 500_000, "100-500 тыс. ₸"),
+           (500_000, 1_000_000, "0,5-1 млн ₸"), (1_000_000, float("inf"), "от 1 млн ₸"))
+MAX_CITIES = 12  # длиннее список не прочитать, остальное одной строкой
 
 
 def render(loaded: LoadResult, analysis: Analysis) -> None:
@@ -173,9 +173,10 @@ def file_columns(analysis: Analysis, facts: dict) -> pd.DataFrame:
 def column_summary(analysis: Analysis, facts: dict) -> None:
     text_table(file_columns(analysis, facts))
     st.info("Город, канал и возраст счёта сами по себе высокий риск не дают: без необычного "
-            f"поведения оценка не поднимется выше {HIGH - 1}. Большое число в строке говорит, "
-            "где больше операций, а не кто подозрителен.", icon=":material/balance:")
-    st.caption(f"Полоска — число операций. «{HIGH}+» — сколько из них высокого риска.")
+            f"поведения оценка не поднимется выше {HIGH - 1}. Большое число в строке значит "
+            "только, что там больше операций.", icon=":material/balance:")
+    st.caption(f"Полоска показывает число операций, столбец «{HIGH}+» сколько из них "
+               "высокого риска.")
 
     left, right = st.columns(2, gap="medium")
     for column, title, table in ((left, "Канал", by_channel(analysis)),
@@ -192,7 +193,7 @@ def column_summary(analysis: Analysis, facts: dict) -> None:
     names = [f"{hour:02d}" for hour in hours["name"]]
     figure = figures.activity_by_day(names, hours["operations"] - hours["high"], hours["high"])
     for trace, level in zip(figure.data, ("низкий и средний", "высокий риск")):
-        trace.hovertemplate = f"%{{x}}:00–%{{x}}:59, операций: %{{y}}<extra>{level}</extra>"
+        trace.hovertemplate = f"%{{x}}:00-%{{x}}:59, операций: %{{y}}<extra>{level}</extra>"
     figure.update_xaxes(type="category", tickangle=0)
     chart("Час суток", figure, pd.DataFrame({
         "час": [f"{name}:00" for name in names], "операций": hours["operations"],
@@ -204,7 +205,7 @@ def risk_and_activity(analysis: Analysis) -> None:
     table, accounts = analysis.transactions, analysis.accounts
     levels = ["высокий", "средний", "низкий"]
     counts = [int((table["level"] == x).sum()) for x in levels]
-    limits = (f"{HIGH}–100", f"{MEDIUM}–{HIGH - 1}", f"0–{MEDIUM - 1}")
+    limits = (f"{HIGH}-100", f"{MEDIUM}-{HIGH - 1}", f"0-{MEDIUM - 1}")
     chart("Операции по уровню риска", figures.bars(
         [f"{x} ({span})" for x, span in zip(levels, limits)], counts,
         colors=[figures.RISK_COLORS[x] for x in levels], height=140),

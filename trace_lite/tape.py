@@ -10,7 +10,7 @@ MAX_DRAWN = 40  # больше переводов на одной картинк
 
 
 def largest_flows(flows: list, limit: int = MAX_DRAWN) -> list:
-    """Самые крупные переводы в прежнем порядке — для картинок больших дел."""
+    """Самые крупные переводы в прежнем порядке, для картинок больших дел."""
     if len(flows) <= limit:
         return flows
     keep = sorted(range(len(flows)), key=lambda i: (-flows[i].amount, i))[:limit]

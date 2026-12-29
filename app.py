@@ -1,4 +1,4 @@
-"""TRACE Lite — рабочее место аналитика. Запуск: streamlit run app.py"""
+"""Приложение TRACE Lite. Запуск: streamlit run app.py"""
 
 from __future__ import annotations
 
@@ -80,7 +80,7 @@ with st.sidebar:
         if marked := len(review_list()):
             st.button(f"Отмечено для проверки: {marked}", on_click=go_to, args=("Экспорт",),
                       icon=":material/flag:", width="stretch", key="marked_side")
-        st.caption("Оценка — подсказка, что проверить первым, а не доказательство. Решение "
+        st.caption("Оценка подсказывает, что проверить первым. Она ничего не доказывает, решение "
                    "принимает человек.")
 
 current.run()

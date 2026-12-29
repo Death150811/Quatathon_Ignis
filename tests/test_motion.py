@@ -1,4 +1,4 @@
-"""Анимации показывают настоящие данные демо-файла, а не придуманные цифры."""
+"""Анимации показывают настоящие данные демо-файла."""
 
 import json
 import re
@@ -24,7 +24,7 @@ def test_story_repeats_the_real_chain(real):
     accounts = set(real.transactions["sender_account"]) | set(real.transactions["receiver_account"])
     assert f"{len(real.transactions)} переводов между {len(accounts)} счетами" in texts
     assert f"за {minutes(case.end - case.start)} минуты" in texts
-    # Числа в причинах — те же, что показывает карточка дела.
+    # Числа в причинах те же, что в карточке дела.
     shown = [re.findall(r"\d+", r.replace("ACC", "")) for r in STORY["reasons"]]
     for numbers, reason in zip(shown, case.why):
         assert numbers == re.findall(r"\d+", reason.split(":")[0])

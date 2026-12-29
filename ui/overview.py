@@ -51,12 +51,12 @@ def render(loaded: LoadResult, analysis: Analysis) -> None:
     with st.container(key="kpis"):
         row = st.columns(5)
         row[0].metric("Дел для проверки", len(cases), border=True,
-                      help="Одно дело — одна схема из связанных операций с оценкой 70 и выше. В "
+                      help="В одно дело собраны связанные операции с оценкой 70 и выше. Всего в "
                            f"этих схемах {big_money(sum(c.amount for c in cases))}: пересылки "
                            "одних и тех же денег дважды не считаются.")
         row[1].metric("Операций высокого риска", high, border=True,
-                      help="Операции с оценкой 70 и выше. Это очередь на проверку, а не "
-                           "вероятность мошенничества.")
+                      help="Операции с оценкой 70 и выше. Их стоит проверить первыми, вероятность "
+                           "мошенничества оценка не показывает.")
         row[2].metric("Возможных посредников", int((accounts["role"] == MIDDLE).sum()),
                       border=True, help="Счета, которые быстро пересылали полученные деньги "
                                         "дальше.")
@@ -80,8 +80,8 @@ def hurry_line(analysis: Analysis) -> None:
     with st.container(key="hurry"):
         left, right = st.columns([5, 1], vertical_alignment="center")
         left.html(f'<p class="tl-hurry"><strong>{share}</strong> уходит со счёта такая доля '
-                  'крупных подозрительных сумм. Сколько денег можно успеть остановить звонком — '
-                  'в «Прогнозе».</p>')
+                  'крупных подозрительных сумм. Сколько денег можно успеть остановить звонком, '
+                  'показано в «Прогнозе».</p>')
         right.button("Что можно успеть", on_click=go_to, args=("Прогноз",), type="primary",
                      width="stretch", key="hurry_open")
 

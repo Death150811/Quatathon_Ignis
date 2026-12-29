@@ -32,7 +32,7 @@ def heading(title: str, score: int) -> None:
             f'{score_pill(score, f"{level_of(score)} риск")}</p>')
 
 
-# Рисунок схемы: точки и линии в поле 84×52. По форме видно, что случилось.
+# Рисунок схемы: точки и линии в поле 84x52. По форме видно, что случилось.
 SHAPES = {
     "chain": ([(8, 10), (30, 20), (52, 32), (76, 42)], [(0, 1), (1, 2), (2, 3)]),
     "split_merge": ([(8, 26), (42, 8), (42, 26), (42, 44), (76, 26)],
@@ -50,7 +50,7 @@ SHAPES = {
 
 def scheme_svg(kind: str, line: str = "currentColor", ink: str = "var(--head)",
                mark: str = "var(--high)") -> str:
-    """Рисунок вида схемы. mark — счёт, с которого стоит начать проверку."""
+    """Рисунок вида схемы. mark: счёт, с которого стоит начать проверку."""
     def dot(x: int, y: int, color: str = ink) -> str:
         return f'<circle cx="{x}" cy="{y}" r="5" fill="{color}"/>'
 
@@ -82,7 +82,7 @@ MAX_PARTS = 5
 
 
 def score_build(signals: list, score: int, reasons: list[str]) -> None:
-    """Каждый признак закрывает часть пути, оставшегося до 100. Порядок — как в причинах."""
+    """Каждый признак закрывает часть пути, оставшегося до 100. Порядок как в причинах."""
     place = {text: i for i, text in enumerate(reasons)}
     ordered = sorted(signals, key=lambda s: (place.get(s.text, len(place)), -s.contribution))
     parts = [(RULES[s.rule].title, s.contribution) for s in ordered]
@@ -103,8 +103,8 @@ def score_build(signals: list, score: int, reasons: list[str]) -> None:
         reached += step
     st.html(f'<div class="tl-build">{"".join(rows)}</div>')
     st.caption(f"Итог: {score} из 100. Каждый признак закрывает часть пути, оставшегося до 100, "
-               f"поэтому следующий добавляет меньше. Красная черта — граница высокого риска: "
-               f"{HIGH}.")
+               f"поэтому следующий добавляет меньше. Красная черта стоит на границе высокого "
+               f"риска, это {HIGH}.")
     if round(reached) > score:
         st.caption(f"Без ограничения вышло бы {reached:.0f}, но город, возраст счёта и канал не "
                    f"могут быть единственной причиной высокого риска, поэтому оценка остаётся "
@@ -112,7 +112,7 @@ def score_build(signals: list, score: int, reasons: list[str]) -> None:
 
 
 def fact_list(rows: list[tuple[str, str, str]]) -> None:
-    """Список «что это — сколько — почему» без обрезанного текста."""
+    """Список «что это, сколько, почему» без обрезанного текста."""
     st.html('<div class="tl-facts">' + "".join(
         f"<strong>{escape(title)}</strong><span>{escape(count)}</span><p>{escape(why)}</p>"
         for title, count, why in rows) + "</div>")
@@ -130,7 +130,7 @@ def text_table(table: pd.DataFrame) -> None:
     head = "".join(cell("th", c, c) for c in table.columns)
     body = "".join("<tr>" + "".join(cell("td", c, v) for c, v in zip(table.columns, row)) + "</tr>"
                    for row in table.itertuples(index=False))
-    wide = " tl-stack" if len(table.columns) > 2 else ""  # на телефоне — карточками
+    wide = " tl-stack" if len(table.columns) > 2 else ""  # на телефоне карточками
     st.html(f'<table class="tl-table{wide}"><thead><tr>{head}</tr></thead>'
             f'<tbody>{body}</tbody></table>')
 

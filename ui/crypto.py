@@ -18,7 +18,7 @@ DEMO = Path(__file__).resolve().parent.parent / "data" / "crypto_demo_synthetic.
 PLOTLY = {"displayModeBar": False}
 
 
-@st.cache_data(max_entries=4, show_spinner="Сопоставляю переводы…")
+@st.cache_data(max_entries=4, show_spinner="Сопоставляю переводы")
 def analyse_crypto(data_key: str, content: bytes, _analysis: Analysis
                    ) -> tuple[CryptoData, list[Link]]:
     crypto = load_crypto(content)
@@ -42,7 +42,7 @@ def wallet_note(analysis: Analysis, accounts) -> None:
     links = linked_wallets(analysis, accounts)
     if not links:
         return
-    pairs = ", ".join(f"{x.account} → {x.wallet} ({x.confidence})" for x in links[:4])
+    pairs = ", ".join(f"{x.account} и {x.wallet} ({x.confidence})" for x in links[:4])
     demo = " Кошельки из учебного файла." if st.session_state.get("crypto_demo") else ""
     st.info(f"Возможные связи с крипто-кошельками: {pairs}.{demo}", icon=":material/link:")
 
@@ -67,10 +67,11 @@ def _match_lines(analysis: Analysis, crypto: CryptoData, link: Link) -> list[str
         later = "через" if match.minutes >= 0 else "за"
         order = "" if match.minutes >= 0 else " до этого"
         lines.append(
-            f"{match.tid}: {operation['timestamp']:%d.%m %H:%M} {operation['sender_account']} → "
+            f"{match.tid}: {operation['timestamp']:%d.%m %H:%M} {operation['sender_account']} > "
             f"{operation['receiver_account']}, {money(match.bank_amount)}; {later} "
             f"{abs(match.minutes):.0f} мин{order} крипта на {money(match.crypto_amount)}: "
-            f"{transfer['wallet_from'] or '—'} → {transfer['wallet_to']} ({match.crypto_id})")
+            f"{transfer['wallet_from'] or 'не указан'} > {transfer['wallet_to']} "
+            f"({match.crypto_id})")
     return lines
 
 
@@ -78,8 +79,8 @@ def render(analysis: Analysis) -> None:
     minutes = int(WINDOW.total_seconds() // 60)
     spread = str(100 * TOLERANCE).replace(".", ",")
     st.write(f"Загрузите второй CSV с переводами крипты. Ищем банковские переводы той же суммы "
-             f"(±{spread}%) в пределах {minutes} минут — так выглядит покупка или продажа крипты "
-             "у человека.")
+             f"(разница до {spread}%) в пределах {minutes} минут. Так выглядит покупка или продажа "
+             "крипты у человека.")
     st.caption("Колонки: `timestamp, wallet_from, wallet_to, amount_kzt` (сумма в тенге). Только "
                "учебные или тестовые данные; к блокчейну приложение не подключается.")
     left, right = st.columns([3, 2], vertical_alignment="bottom")
@@ -118,8 +119,8 @@ def render(analysis: Analysis) -> None:
             st.plotly_chart(figures.crypto_figure(reliable, crypto.transfers,
                                                   account_levels(analysis)),
                             width="stretch", config=PLOTLY)
-        st.caption("Пунктир — связь «счёт — кошелёк» по совпадению времени и суммы. Стрелка — "
-                   "перевод крипты. Цвет счёта — уровень риска.")
+        st.caption("Пунктир соединяет счёт и кошелёк, если совпали время и сумма. Стрелка "
+                   "показывает перевод крипты. Цвет счёта зависит от риска.")
 
     if links:
         risk = dict(zip(analysis.accounts["account"], analysis.accounts["risk_score"]))
@@ -130,12 +131,12 @@ def render(analysis: Analysis) -> None:
             "Случайно ожидается": ("< 0,001" if x.chance < 0.001
                                    else f"{x.chance:.3f}".replace(".", ",")),
         } for x in links]))
-        st.caption("«Случайно ожидается» — сколько таких совпадений получилось бы само собой: "
-                   "чем меньше, тем надёжнее. Высокая надёжность — не меньше двух совпадений. "
-                   "Даже она не доказательство: кошелёк надо подтвердить запросом.")
+        st.caption("В столбце «Случайно ожидается» видно, сколько таких совпадений получилось бы "
+                   "само собой: чем меньше, тем надёжнее. Для высокой надёжности нужно не меньше "
+                   "двух совпадений, но и тогда кошелёк надо подтвердить запросом.")
         number = st.selectbox(
             "Разобрать связь", range(len(links)), key="crypto_link",
-            format_func=lambda i: f"{links[i].account} — {links[i].wallet} ({links[i].confidence})")
+            format_func=lambda i: f"{links[i].account}, {links[i].wallet} ({links[i].confidence})")
         link = links[min(number or 0, len(links) - 1)]
         st.markdown("\n".join(f"- {line}" for line in _match_lines(analysis, crypto, link)))
         st.button(f"Открыть счёт {link.account}", on_click=go_to, args=("Счета",),
@@ -144,9 +145,9 @@ def render(analysis: Analysis) -> None:
     chains = find_peel_chains(crypto)
     if chains:
         st.subheader("Крупный остаток переходит с кошелька на кошелёк")
-        st.caption("На каждом шаге отделяют малую часть, а почти всё идёт дальше — так "
+        st.caption("На каждом шаге отделяют малую часть, а почти всё идёт дальше. Так "
                    "запутывают след.")
         for chain in chains[:5]:
-            st.markdown(f"- {' → '.join(chain.wallets)}: {money(chain.start)} → "
-                        f"{money(chain.end)}, по пути отделено {money(chain.peeled)} "
+            st.markdown(f"- {' > '.join(chain.wallets)}: было {money(chain.start)}, "
+                        f"стало {money(chain.end)}, по пути отделено {money(chain.peeled)} "
                         f"({', '.join(chain.ids)})")

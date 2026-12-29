@@ -93,7 +93,7 @@ def test_slow_chain_between_old_accounts_is_one_case():
     ])
     case = next(c for c in build_cases(analysis) if "L1" in c.tids)
     assert case.kind == "chain" and set(case.tids) == {"L1", "L2", "L3", "L4"}
-    # Пауза 8 часов — уже за пределами того, что мы считаем одной цепочкой.
+    # Паузу 8 часов мы одной цепочкой уже не считаем.
     late = run([
         tx("L1", at(10, 6), "A", "B", 400_000, age=900),
         tx("L2", at(10, 14), "B", "C", 392_000, age=800),

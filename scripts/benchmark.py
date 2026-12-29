@@ -1,12 +1,12 @@
 """Проверка на новых данных: синтетические файлы с заранее известными схемами.
 
-Это НЕ данные организаторов и не оценка точности на скрытой разметке жюри. Скрипт
+Это не данные организаторов, и о точности на разметке жюри они не говорят. Скрипт
 генерирует вымышленные переводы (обычная жизнь, честные «похожие» случаи и мошеннические
 схемы), прогоняет по ним тот же движок, что и интерфейс, и считает, сколько схем найдено
 и сколько честных операций получили 70+. Схемы придуманы авторами правил, поэтому
 результат следует считать оптимистичным.
 
-Запуск:  python scripts/benchmark.py            (пишет reports/benchmark.md)
+Запуск:  python scripts/benchmark.py            (пишет docs/benchmark.md)
          python scripts/benchmark.py --seeds 3  (быстрее)
 """
 
@@ -382,7 +382,7 @@ NAMES = {
     "chain_2hop": "короткая цепочка (2 перевода)",
     "chain_small_25_60k": "цепочка небольшими суммами",
     "chain_oldmules": "цепочка через давно открытые счета",
-    "chain_slow_2to20h": "медленная цепочка (паузы 2–20 часов)",
+    "chain_slow_2to20h": "медленная цепочка (паузы 2-20 часов)",
     "chain_fee30": "цепочка, посредник оставляет себе 30%",
     "split_merge": "раздробили и собрали",
     "fanout_cashout": "раздробили и вывели",
@@ -392,16 +392,16 @@ NAMES = {
     "collector_cash_in3": "вывод собранного тремя частями",
     "collector_late_cash": "вывод собранного через 3 дня",
     "struct": "суммы чуть ниже порога",
-    "struct_2to5pct": "ниже порога на 2,5–6%",
+    "struct_2to5pct": "ниже порога на 2,5-6%",
     "struct_2ops": "только две суммы ниже порога",
     "struct_other_thr": "нестандартный порог (30, 150, 300 тыс.)",
     "struct_multi_sender": "дробление с нескольких счетов",
     "night_burst": "захват счёта ночью",
     "day_burst": "захват счёта днём",
-    "night_slow_20to40min": "захват счёта с паузами 20–40 минут",
+    "night_slow_20to40min": "захват счёта с паузами 20-40 минут",
     "night_burst_small": "захват счёта небольшими суммами",
     "cycle": "круговой перевод",
-    "cycle_slow_1to3d": "медленный круг (1–3 дня на шаг)",
+    "cycle_slow_1to3d": "медленный круг (1-3 дня на шаг)",
     "travel_card": "скопированная карта, сумма выше обычной",
     "travel_card_usual_amt": "скопированная карта, обычная сумма",
     "victim_parts": "клиент прислал частями, вывели одним переводом",
@@ -439,7 +439,7 @@ def labelled_sample(seed: int = 999) -> pd.DataFrame:
 
 
 def run(seeds: int, config: dict | None = None) -> dict[str, list[int]]:
-    """Счётчики по видам: [получили 70+, всего операций, получили 40–69]."""
+    """Счётчики по видам: [получили 70+, всего операций, получили 40-69]."""
     totals: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
     jobs = [(seed, group, config) for seed in range(seeds) for group in range(len(GROUPS))]
     with ProcessPoolExecutor() as pool:  # файлы независимы: считаем на всех ядрах
@@ -476,8 +476,8 @@ def travel_note(totals: dict[str, list[int]]) -> list[str]:
         return []
     _, count, medium = totals["travel_card_usual_amt"]
     return ["Скопированная карта с обычной суммой в высокий риск не попадает намеренно: "
-            "единственный признак там — город, а он не может быть единственным основанием. "
-            f"Средний риск (40–69) получили {medium} из {count} таких операций, аналитик их видит.",
+            "сработал только город, а он не может быть единственным основанием. "
+            f"Средний риск (40-69) получили {medium} из {count} таких операций, аналитик их видит.",
             ""]
 
 
@@ -495,10 +495,10 @@ def report(totals: dict[str, list[int]], seeds: int) -> str:
     schemes = [k for k in totals if k in NAMES and k != "normal" and not k.startswith("H_")]
     honest = [k for k in totals if k == "normal" or k.startswith("H_")]
     return "\n".join([
-        "# Проверка на новых (синтетических) данных",
+        "# Проверка на синтетических файлах",
         "",
-        "Это не данные организаторов и не точность на разметке жюри: файлы созданы скриптом",
-        "`scripts/benchmark.py`, схемы придуманы авторами правил, поэтому цифры оптимистичны.",
+        "Файлы создаёт скрипт `scripts/benchmark.py`, схемы в них придумали мы сами. Поэтому цифры",
+        "оптимистичные, и точность на файле организаторов по ним не узнать.",
         f"Наборов: {seeds * len(GROUPS)}, операций: {s['planted'] + s['clean']}.",
         "",
         f"* Найдено операций из подложенных схем (полнота): **{s['recall']:.0%}**",
@@ -523,7 +523,7 @@ def main() -> None:
     parser.add_argument("--sample", action="store_true",
                         help="записать data/labelled_demo_synthetic.csv и выйти")
     parser.add_argument("--seeds", type=int, default=20)
-    parser.add_argument("--out", type=Path, default=ROOT / "reports" / "benchmark.md")
+    parser.add_argument("--out", type=Path, default=ROOT / "docs" / "benchmark.md")
     args = parser.parse_args()
     if args.sample:
         path = ROOT / "data" / "labelled_demo_synthetic.csv"

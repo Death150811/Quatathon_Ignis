@@ -1,6 +1,6 @@
 /* Внешний вид сайта: рабочее место аналитика. Устроено как банковские рабочие системы: прямые углы,
- * плотные таблицы, нейтральные серые, один синий для действий, красный и оранжевый — только для риска.
- * Цвета — роли поверх палитры Salt (J.P. Morgan) из palette.css, её же берёт приложение. */
+ * плотные таблицы, нейтральные серые, один синий для действий, красный и оранжевый только для риска.
+ * Цвета это роли поверх палитры Salt (J.P. Morgan) из palette.css, её же берёт приложение. */
 @font-face{font-family:"Source Sans 3";src:url(SourceSans3.woff2) format("woff2");font-weight:200 900;font-display:swap}
 *{box-sizing:border-box}
 :root{
@@ -108,7 +108,7 @@ main{min-width:0;overflow-y:auto;padding:0 14px 24px;background:var(--bg)}
 .panel,.register,.queue,.cleared,.rule-register,.method-checks,.method-intro,.review-register,.file-quality,.quality-details,.export-files,.export-account,.explanation-box,.graph-transfers{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:2px;background:var(--panel)}
 .heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin-bottom:10px}
 .heading>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}
-/* Заголовок панели — отдельная полоса, как в торговых терминалах и монтажных программах */
+/* Заголовок панели отдельной полосой, как в торговых терминалах и монтажных программах */
 :is(.panel,.queue,.register,.review-register,.export-files,.export-account,.quality-details,.rule-register,.method-checks,.cleared)>:is(.heading,.register-intro,.detail-head,h2,h3):first-child{margin:-12px -14px 12px;padding:6px 14px;min-height:36px;border-bottom:1px solid var(--line);background:var(--soft)}
 :is(.panel,.queue,.register,.review-register,.export-files,.export-account,.quality-details,.rule-register,.method-checks,.cleared)>:is(h2,h3):first-child{display:flex;align-items:center}
 :is(.register-intro .detail-head,:is(.panel,.queue,.register,.review-register,.export-files,.export-account,.quality-details,.rule-register,.method-checks,.cleared)>.detail-head:first-child){display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin-bottom:0}
@@ -133,6 +133,7 @@ a.kpi:hover{background:var(--hover);text-decoration:none}
 table{width:100%;border-collapse:collapse;font-size:.9375rem;line-height:1.4}
 th{padding:4px 10px;border-bottom:1px solid var(--edge);background:var(--soft);color:var(--muted);font-weight:600;text-align:left;white-space:nowrap;vertical-align:bottom}
 th button{min-height:0;padding:0;border:0;background:none;color:inherit}th button:hover{background:none;color:var(--head);text-decoration:underline}
+.sort-mark{display:inline-block;width:0;height:0;margin:0 0 2px 6px;border:4px solid transparent;border-top-color:currentColor;border-bottom:0}.sort-mark.is-up{border-top:0;border-bottom:4px solid currentColor}
 th code{display:block;width:fit-content;margin-top:1px;padding:0;border:0;background:none;font-weight:400;white-space:normal}
 td{padding:4px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 :is(th,td)+:is(th,td){border-left:1px solid var(--line)}
@@ -243,7 +244,7 @@ details>summary{cursor:pointer}
 .graph-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;border:1px solid var(--line);border-radius:2px;overflow:hidden;background:var(--panel)}
 .graph-canvas-area{min-width:0;padding:10px 14px;background:var(--panel);color:var(--text)}
 .canvas-heading,.canvas-footer{display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:6px 16px}.canvas-heading p,.canvas-footer,.canvas-caption{color:var(--muted);font-size:.9375rem}
-.zoom-controls{display:flex}.zoom-controls button{min-width:30px;padding:3px 9px}.zoom-controls button+button{border-left:0}
+.zoom-controls{display:flex}.zoom-controls button{min-width:30px;padding:3px 9px}.zoom-controls button+button{border-left:0}.zoom-controls .minus{display:block;width:10px;height:2px;background:currentColor}
 .graph-legend{margin:8px 0}
 .graph-net{overflow-x:auto}.network{display:block;width:100%;height:auto;min-height:320px;max-height:620px}.network.is-dragging{cursor:grabbing}
 .network text{fill:var(--text);font-size:14px}.graph-column-label{fill:var(--muted)!important}.node-name{font-weight:600}.node-score{font-weight:600}
@@ -280,7 +281,7 @@ details>summary{cursor:pointer}
 .confidence{padding:0 8px;border:1px solid var(--edge);border-radius:2px;background:var(--panel)}.c-high{border-color:var(--accent);background:var(--accent-soft);color:var(--head)}.c-mid{background:var(--soft)}
 label.button{display:inline-flex;font-size:.9375rem;color:var(--head)}#drop input,label.button input{position:absolute;opacity:0;width:1px;min-height:1px;padding:0}#drop{position:relative}#drop .button{color:#fff}#drop:hover{border-color:var(--accent)}#drop{cursor:pointer}#drop:focus-within,label.button:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .wallet-actions{margin-top:12px}.peel{padding:10px 0;border-top:1px solid var(--line)}
-.route-account-list{display:flex;flex-wrap:wrap;gap:4px 9px;margin:6px 0}.route-account-list i{color:var(--muted);font-style:normal}
+.route-account-list{display:flex;flex-wrap:wrap;gap:4px 9px;margin:6px 0}.route-account-list i{align-self:center;width:7px;height:7px;margin-right:3px;border:solid var(--muted);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
 .export-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.export-account{display:grid;align-content:start;gap:10px}
 .download-file{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.heading+.download-file,h2+.download-file{border-top:0}.download-file p,.export-note{color:var(--muted)}.download-icon{display:grid;color:var(--accent)}
 .review-type{display:block}

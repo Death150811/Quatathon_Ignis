@@ -21,11 +21,11 @@ from . import motion
 from .common import fit, go_to, show_table
 from .widgets import heading
 
-# Колесо мыши листает страницу, а не меняет масштаб: иначе с графа не уйти вниз.
+# Колесо мыши листает страницу, масштаб не меняет: иначе с графа не уйти вниз.
 PLOTLY = {"displayModeBar": False, "scrollZoom": False}
 
 
-NODES = 1  # первым на рисунок ложится слой подсказок к стрелкам, вторым — сами счета
+NODES = 1  # первым на рисунок ложится слой подсказок к стрелкам, вторым сами счета
 
 
 def _centre(key: str, nodes: list[str]) -> None:
@@ -61,12 +61,12 @@ def neighbours_tab(analysis: Analysis, graph) -> None:
                     on_select=lambda: _centre(key, list(sub.nodes)))
     # Когда красных стрелок много, суммы на них не подписываются.
     signed = any(note.text for note in figure.layout.annotations)
-    note = ("Нажмите на любой счёт, чтобы перейти к его соседям. Стрелка — направление денег. "
-            f"Красная стрелка — есть операция высокого риска{', на ней сумма' if signed else ''}. "
+    note = ("Нажмите на любой счёт, чтобы перейти к его соседям. Стрелка показывает, куда шли "
+            f"деньги. Красным отмечены операции высокого риска{', рядом сумма' if signed else ''}. "
             "Чем крупнее знак, тем больше оборот счёта.")
     if layout == "Поток денег":
-        note += (" Слева — откуда пришли деньги, в центре — выбранный счёт, справа — куда "
-                 "ушли.")
+        note += (" Слева те, от кого пришли деньги, в центре выбранный счёт, справа те, кому "
+                 "они ушли.")
     if hops == 2 and not everything:
         note += " На втором шаге показаны только подозрительные связи."
     if hidden:
@@ -89,7 +89,7 @@ def accounts_word(n: int) -> str:
 
 def chain_label(chain) -> str:
     kind = "Круг" if chain.accounts[0] == chain.accounts[-1] else "Цепочка"
-    return (f"{kind}: {' → '.join(chain.accounts)}, {money(chain.amount)}, "
+    return (f"{kind}: {' > '.join(chain.accounts)}, {money(chain.amount)}, "
             f"{chain.txs[0].time:%d.%m}")
 
 
@@ -133,7 +133,7 @@ def chains_tab(analysis: Analysis, graph) -> None:
         st.plotly_chart(
             figures.network_figure(sub, layout, highlight=links, dim=True, height=520),
             width="stretch", config=PLOTLY, key="chain_graph")
-    st.caption("Синие стрелки — цепочка с суммой каждого шага, бледные — остальные переводы "
+    st.caption("Синим показана цепочка с суммой каждого шага, бледным остальные переводы "
                "этих счетов.")
 
     table = analysis.transactions.set_index("transaction_id")
@@ -143,8 +143,8 @@ def chains_tab(analysis: Analysis, graph) -> None:
         steps.append({
             "шаг": i, "операция": t.tid, "время": f"{t.time:%d.%m %H:%M}",
             "откуда": t.sender, "куда": t.receiver, "сумма, ₸": round(t.amount),
-            "пауза, мин": str(minutes(t.time - previous.time)) if previous else "—",
-            "от предыдущей суммы": f"{t.amount / previous.amount:.0%}" if previous else "—",
+            "пауза, мин": str(minutes(t.time - previous.time)) if previous else "",
+            "от предыдущей суммы": f"{t.amount / previous.amount:.0%}" if previous else "",
             "риск": int(table.loc[t.tid, "risk_score"]),
         })
     with st.expander("Шаги и участники таблицей"):
@@ -168,8 +168,8 @@ def groups_tab(analysis: Analysis, graph) -> None:
             "что найдено": fit(", ".join(RULES[p].title for p in g["patterns"]), 60),
         } for i, g in enumerate(groups, 1)]),
             column_config={"что найдено": st.column_config.TextColumn(width=520)})
-        st.caption("Оборот — сумма всех переводов группы: пересланные дальше деньги посчитаны на "
-                   "каждом шаге. Сколько денег вошло в схему, видно в деле.")
+        st.caption("Оборот складывается из всех переводов группы: пересланные дальше деньги "
+                   "посчитаны на каждом шаге. Сколько денег вошло в схему, видно в деле.")
         number = st.selectbox(
             "Нарисовать группу", range(1, len(groups) + 1), format_func=lambda i: (
                 f"Группа {i}: {len(groups[i - 1]['accounts'])} "

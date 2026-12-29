@@ -137,7 +137,7 @@ def account_pdf(analysis: Analysis, account: str) -> bytes:
     ]
     for section, items in note.items():
         story.append(Paragraph(section, style["head"]))
-        story += [Paragraph("• " + escape(item), style["body"]) for item in items]
+        story += [Paragraph("- " + escape(item), style["body"]) for item in items]
         if section == "Почему обратить внимание" and row["components"]:
             data = [["Из чего складывается оценка счёта", "вклад"]] + [
                 [name, f"{value:.0%}"] for name, value in row["components"].items()
@@ -156,13 +156,13 @@ def account_pdf(analysis: Analysis, account: str) -> bytes:
         KeepTogether([
             Paragraph("Граф соседних счетов", style["head"]),
             graph_drawing(analysis, account),
-            Paragraph("Слева — откуда пришли деньги, в центре — счёт из отчёта, справа — куда "
-                      "ушли. Красный — высокий риск, жёлтый — средний, серый — низкий.",
+            Paragraph("Слева те, от кого пришли деньги, в центре счёт из отчёта, справа те, кому "
+                      "они ушли. Высокий риск красный, средний жёлтый, низкий серый.",
                       style["small"]),
         ]),
         Paragraph("Методология и ограничения", style["head"]),
         Paragraph("Каждый признак закрывает часть пути, оставшегося до 100: два признака по 50 "
-                  "дают 75. Уровни: 0–39 низкий, 40–69 средний, 70–100 высокий. Система видит "
+                  "дают 75. Уровни: 0-39 низкий, 40-69 средний, 70-100 высокий. Система видит "
                   "только переводы из загруженного файла: она не знает назначения платежа, "
                   "родственных связей и истории клиента до этого периода, поэтому возможны и "
                   "ложные тревоги, и пропуски.",
