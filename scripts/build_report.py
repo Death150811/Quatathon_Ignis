@@ -477,7 +477,9 @@ def limits(f: Facts) -> list:
         p("10 Две версии и запуск", HEAD),
         p("Сайт и приложение считают одним кодом, оценки совпадают с results.csv. Нужен Python "
           "3.10 или новее. Подробно для Windows, macOS и Linux написано в README.md."),
-        p("Сайт. Библиотеки не нужны, после команды откройте http://localhost:8765:"),
+        p("Сайт открыт по адресу https://death150811.github.io/Quatathon_Ignis/, код лежит в "
+          "https://github.com/Death150811/Quatathon_Ignis. Чтобы запустить сайт у себя, библиотеки "
+          "не нужны, после команды откройте http://localhost:8765:"),
         p("python -m http.server 8765 --directory site", CODE),
         p("Приложение:"),
         p("python -m pip install -r requirements.txt<br/>python -m streamlit run app.py", CODE),
@@ -489,8 +491,9 @@ def components() -> list:
     team = read_team()
     return [
         p("11 Внешние компоненты и ИИ", HEAD),
-        p("ИИ-ассистент при разработке: Claude Code (Anthropic), с его помощью написаны код, тесты "
-          "и тексты, в том числе этот отчёт. ИИ в самой программе: Isolation Forest с весом "
+        p("ИИ-ассистент при разработке: Claude Code (Anthropic), с его помощью сделаны код, "
+          "тесты, тексты (и этот отчёт), слайды и запись экрана для видео. ИИ в самой "
+          "программе: Isolation Forest с весом "
           f"{model} и очередь дел, которая учится на решениях аналитика, код написан в проекте. "
           "Черновик справки от Claude API можно включить в "
           "приложении. По кнопке уходят посчитанные признаки и номера операций, без сумм, номеров "
