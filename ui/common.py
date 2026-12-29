@@ -226,6 +226,8 @@ def decide(case: Case, confirmed: bool) -> None:
         row["статус"] = status
         review_list()[item] = review_list().pop(item)
     st.session_state.pop(f"status_{item}", None)
+    # порядок в списке сменится, и без этой записи открытым стало бы первое дело
+    st.session_state["selected_case"] = case.number
 
 
 def review_button(kind: str, item: str, score: int, key: str, main: bool = False) -> None:

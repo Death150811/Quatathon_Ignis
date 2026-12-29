@@ -288,15 +288,24 @@ def test_marks_keep_status_and_comment():
 def test_decisions_reorder_cases_and_teach_the_helper():
     app = open_app()
     open_page(app, "Дела")
-    app.button(key="decide_1_True").click().run()
-    assert app.session_state["review"]["Дело 1: Раздробили и собрали"]["статус"] == CONFIRMED
-    app.button(key="next_case").click().run()
-    assert app.session_state["selected_case"] == 4 and not app.exception
-    app.button(key="decide_4_False").click().run()
-    app.button(key="decide_4_False").click().run()  # повторное нажатие снимает решение
-    assert "на проверке" in app.session_state["review"][
-        "Дело 4: Цепочка посредников"]["статус"]
-    app.button(key="decide_4_True").click().run()
+
+    def press(key, stays):
+        app.session_state["_go"] = "Дела"  # проверка в Streamlit 1.65 сама раздел не помнит
+        app.button(key=key).click().run()
+        assert app.session_state["selected_case"] == stays and not app.exception
+
+    def status(item):
+        return app.session_state["review"][item]["статус"]
+
+    press("decide_1_True", 1)
+    assert status("Дело 1: Раздробили и собрали") == CONFIRMED
+    press("next_case", 4)
+    chain = "Дело 4: Цепочка посредников"
+    press("decide_4_False", 4)  # порядок дел меняется, а открытым остаётся то же дело
+    press("decide_4_False", 4)  # повторное нажатие снимает решение
+    assert status(chain) == "на проверке"
+    press("decide_4_True", 4)
+    assert status(chain) == status("Дело 1: Раздробили и собрали") == CONFIRMED
     app.session_state["asked"] = "Какое дело открыть дальше?"
     open_page(app, "Помощник")
     assert "Похоже на дело 4, где подозрение подтвердилось" in texts(app)
